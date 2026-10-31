@@ -1,0 +1,71 @@
+# BLOCK 1.30 remaster
+
+[English](README.md) | [繁體中文](README_zh-TW.md)
+
+開啟 `bin\block130.exe`。
+
+遊戲以 960×720 視窗顯示，拖曳視窗邊緣可調整大小。
+
+1. 選擇 **GAME START**。
+2. 選擇 **TIME TRIAL MODE**。
+3. 輸入名稱，再選擇 **START**。
+
+| 操作 | 功能 |
+| --- | --- |
+| 移動滑鼠 | 左右移動滑板 |
+| 滑鼠右鍵 | 發球 |
+| 按住滑鼠左鍵 | 壓低滑板 |
+| 放開滑鼠左鍵 | 彈起滑板 |
+| 其他鍵盤按鍵 | 暫停 |
+| Ctrl+Tab | 釋放滑鼠 |
+| ESC | 遊玩時開啟暫停選單；選單中返回；主畫面開啟離開確認視窗 |
+| 選單中按滑鼠右鍵 | 返回上一層 |
+
+TIME TRIAL MODE 共 50 關，以總通關時間排名。完成全部關卡後可使用 FREE MODE 選關。
+
+OPTIONS 可調整音量、重設紀錄、開關碎片效果與切換音效包。
+
+**ADJUST VOLUME** 的音量條可拖曳調整，MIN 最小、MAX 最大。**BGM** 切換背景音樂，**SE** 切換音效；ON 開啟、OFF 關閉，選擇會自動儲存。遊戲與試玩的 **PAUSE** 也可直接調整這些項目。
+
+點選 **SOUND PACK** 可在 **ORIGINAL** 與 **ARCADE** 之間切換，立即套用並播放開場音效。選擇會自動儲存，初次啟動使用 ORIGINAL。
+
+| 音效包 | 音效目錄 |
+| --- | --- |
+| ORIGINAL | `bin\wave\original` |
+| ARCADE（公雞叫版本） | `bin\wave\arcade` |
+
+## LEVEL EDITOR
+
+從主畫面的 **LEVEL EDITOR** 進入。右側選擇物件，在格子內按住滑鼠左鍵放置，右鍵擦除。再次點選已選取的磚塊，可循環切換完整與碎裂版本；藍色磚塊有兩種碎裂階段。
+
+| 操作 | 功能 |
+| --- | --- |
+| NEW | 建立空白關卡 |
+| NAME | 點選後輸入檔名，可用英文字母、數字、底線與連字號，最多 24 字元 |
+| SAVE | 儲存關卡；同名檔案會更新 |
+| LOAD | 選擇已儲存的關卡，使用 PREV／NEXT 翻頁 |
+| TEST／F5 | 試玩目前關卡 |
+| 試玩時按 ESC | 開啟 TRY AGAIN／BACK TO EDITOR／CANCEL 選單 |
+| BACK／編輯時按 ESC | 回到主畫面 |
+
+試玩以 READY／GO 開始。過關或用完球後會顯示結束動畫，點擊畫面返回編輯器。關卡至少需放置一個可破壞物件。
+
+暫停選單的 **TRY AGAIN** 重新試玩，**BACK TO EDITOR** 返回編輯器，**CANCEL** 繼續試玩。ESC 或右鍵可關閉選單。
+
+儲存成功與錯誤會跳出提示視窗，按 **OK**、ESC 或右鍵關閉。底部操作說明持續顯示。
+
+主畫面按 ESC 顯示 **EXIT GAME?**，選擇 **YES** 儲存紀錄並離開；**CANCEL**、ESC 或右鍵返回主畫面。
+
+RANKING 按 ESC 回主畫面；輸入名稱時按 ESC 回 MODE SELECT。
+
+自訂關卡存放於 `bin\custom`，啟動時會建立此資料夾。分享時傳送對應的 `.txt` 檔，收件者放入自己的 `custom` 資料夾後即可從 LOAD 開啟。
+
+| 畫面訊息 | 處理方式 |
+| --- | --- |
+| SAVED | 儲存完成，關閉提示後繼續編輯 |
+| LOADED | 載入完成 |
+| FAIL: ADD BREAKABLE BLOCK | 加入可破壞的物件 |
+| FAIL: INVALID FORMAT／INVALID BLOCK | 檢查關卡檔案內容，或重新取得檔案 |
+| FAIL: INVALID NAME | 更換檔名，例如 `my_level` |
+| FAIL: SAVE／LOAD | 確認 `custom` 資料夾與檔案可讀寫 |
+| FAIL: CUSTOM FOLDER | 在遊戲目錄建立 `custom` 資料夾 |

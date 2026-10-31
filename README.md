@@ -1,5 +1,7 @@
 # BLOCK 1.30 remaster
 
+[English](README.md) | [繁體中文](README_zh-TW.md)
+
 Open `bin\block130.exe`.
 
 The game opens in a 960×720 window. Drag a window edge to resize it.

@@ -1,5 +1,7 @@
 # BLOCK 1.30 source recovery
 
+[English](SOURCE_MAP.md) | [繁體中文](SOURCE_MAP_zh-TW.md)
+
 ## Available material
 
 [src/stage_loader.c](src/stage_loader.c) is a standalone C99 stage-loading module. It recovers all 50 original stages, each with 15×26 cells, block types, initial collision flags, and clear-target counts. [src/original_layout.h](../src/original_layout.h) defines the confirmed ball and block memory layouts.

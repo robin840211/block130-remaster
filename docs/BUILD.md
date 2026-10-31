@@ -1,5 +1,7 @@
 # Compatibility source
 
+[English](BUILD.md) | [繁體中文](BUILD_zh-TW.md)
+
 `compat.c`, `editor.c`, and `level_file.c` build the 32-bit `B130D.dll`. It forwards DirectDraw creation to the pinned cnc-ddraw `B130R.dll` and replaces Block 1.30's bitmap uploader with an indexed surface copy. The uploader reads back the effective palette and translates source colors changed by reserved palette entries to their nearest opaque color. This maps the bitmap's dark index 255 to black index 0 while the framebuffer's index 255 remains white. Source color key 71 and unaffected indices are preserved.
 
 The renderer stores and composites the original 640×480 indexed surfaces in memory, then presents through GDI at the configured window size. `ddraw.ini` uses 960×720, nearest-neighbor scaling, 60 Hz flip emulation, and windowed presentation. The game keeps its original rules, graphics, sound engine, and save format.

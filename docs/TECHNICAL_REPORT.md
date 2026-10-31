@@ -1,5 +1,7 @@
 # BLOCK 1.30 remaster: disassembly, compatibility patches, and extensions
 
+[English](TECHNICAL_REPORT.md) | [繁體中文](TECHNICAL_REPORT_zh-TW.md)
+
 The current architecture preserves the original game's machine code, recovers its data and calling interfaces, and connects new C implementations to extend it. Much of the physics, collision handling, items, drawing, and control flow still executes inside the original EXE. Buildable C source provides the editor, menus, audio controls, and compatibility handling. This supports incremental additions while retaining the original behavior and assets.
 
 The title screen displays `Version 1.30 remaster`. This report brings together the implementation, decompiled material, build manifests, and historical test records. The evidence table identifies the versions covered by earlier tests.
