@@ -105,4 +105,4 @@ The title version draw call at `0x405dea` displays `Version 1.30 remaster` with 
 
 The extension resolves `wave`, `custom`, and `block130-modern.ini` from the executable directory. Original `block130.dat` and `block130.sys` use relative filenames against the process current working directory. Launching with the game directory as CWD keeps these files together.
 
-Recovery and implementation analysis continue in the [source map](../analysis/SOURCE_MAP.md).
+Recovery and implementation analysis continue in the [technical report](TECHNICAL_REPORT.md) and [source map](../analysis/SOURCE_MAP.md).
