@@ -44,6 +44,12 @@ def build(source, output):
     for name, key in [('compat.c', 'source_sha256'), ('compat.def', 'exports_sha256')]:
         if digest((ROOT / 'src' / name).read_bytes()) != build_info[key]:
             raise ValueError('Compatibility sources changed; run build_compat.ps1')
+    dependencies = ('src/compat.c', 'src/compat.def', 'src/editor.c',
+                    'src/editor.h', 'src/level_file.c', 'src/level_file.h',
+                    'src/original_layout.h')
+    for name in dependencies:
+        if digest((ROOT / name).read_bytes()) != build_info.get('inputs', {}).get(name):
+            raise ValueError('Compatibility input changed: %s; run build_compat.ps1' % name)
     if digest(shim.read_bytes()) != build_info['binary_sha256']:
         raise ValueError('Compatibility binary differs from its build manifest')
     cache = ROOT / 'obj'

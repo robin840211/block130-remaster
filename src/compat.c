@@ -5,6 +5,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include "editor.h"
 
 static HMODULE module;
 static HMODULE renderer;
@@ -98,7 +99,11 @@ static void draw_option_text(int row, const char *text, int style)
 
 static void __cdecl draw_options(void)
 {
-    static const int rows[] = {4, 6, 8, 10, 12};
+    static const int rows[] = {4, 6, 8, 10, 12, 16};
+    GAME_INT(0x004b8d28) = 16;
+    GAME_INT(0x004b8d2c) = 5;
+    GAME_INT(0x004b8d30) = 48;
+    GAME_INT(0x004b8d34) = 18;
     int down = GAME_INT(0x004290d0) != 0;
     int pressed = down && !previous_down;
     previous_down = down;
@@ -121,7 +126,7 @@ static void __cdecl draw_options(void)
     int hover = -1;
     if (interactive && cursor.x > GAME_INT(0x004b8d28) * 8 &&
         cursor.x < (GAME_INT(0x004b8d28) + GAME_INT(0x004b8d30)) * 8) {
-        for (int i = 0; i < 5; ++i) {
+        for (int i = 0; i < 6; ++i) {
             int top = (GAME_INT(0x004b8d2c) + rows[i]) * 16;
             if (cursor.y > top && cursor.y < top + 16) hover = i;
         }
@@ -130,6 +135,10 @@ static void __cdecl draw_options(void)
         if (hover == 3) {
             switch_sound_pack();
         } else if (hover == 4) {
+            previous_down = 0;
+            editor_open();
+            return;
+        } else if (hover == 5) {
             play_sound(13);
             GAME_INT(0x004b8d38) = 4;
         } else {
@@ -139,9 +148,9 @@ static void __cdecl draw_options(void)
         }
     }
     const char *labels[] = {"ADJUST VOLUME", "RESET YOUR DATA", "DISPLAY BROKEN BLOCKS",
-        (selected_pack ? "SOUND PACK: ARCADE" : "SOUND PACK: ORIGINAL"), "CLOSE"};
+        (selected_pack ? "SOUND PACK: ARCADE" : "SOUND PACK: ORIGINAL"), "LEVEL EDITOR", "CLOSE"};
     draw_option_text(1, "OPTION", 2);
-    for (int i = 0; i < 5; ++i) draw_option_text(rows[i], labels[i], hover == i);
+    for (int i = 0; i < 6; ++i) draw_option_text(rows[i], labels[i], hover == i);
     if (cursor.x >= 0 && cursor.x <= 624 && cursor.y >= 0 && cursor.y <= 464) {
         RECT source = {112, 144, 128, 160};
         IDirectDrawSurface_BltFast(*(LPDIRECTDRAWSURFACE *)0x004baf38,
@@ -279,6 +288,7 @@ HRESULT WINAPI DirectDrawCreate(GUID *guid, LPDIRECTDRAW *draw, IUnknown *outer)
         static const BYTE expected[5] = {0x8b, 0x44, 0x24, 0x04, 0x83};
         if (memcmp(loader, expected, sizeof(expected)) != 0) return E_FAIL;
         if (!install_sound_options()) return E_FAIL;
+        if (!editor_install(game_directory)) return E_FAIL;
         DWORD protection;
         if (!VirtualProtect(loader, 5, PAGE_EXECUTE_READWRITE, &protection)) return E_FAIL;
         int32_t distance = (int32_t)((uintptr_t)upload_bitmap - (uintptr_t)(loader + 5));
