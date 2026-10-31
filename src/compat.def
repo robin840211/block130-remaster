@@ -1,0 +1,3 @@
+LIBRARY B130D
+EXPORTS
+    DirectDrawCreate=_DirectDrawCreate@12

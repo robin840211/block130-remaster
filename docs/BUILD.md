@@ -1,0 +1,24 @@
+# Compatibility source
+
+`compat.c` builds the 32-bit `B130D.dll`. It forwards DirectDraw creation to the pinned cnc-ddraw `B130R.dll`, which runs Block 1.30's original 640×480 indexed display in a resizable window.
+
+The renderer stores and composites the original 640×480 indexed surfaces in memory, then presents through GDI at the configured window size. `ddraw.ini` uses 960×720, nearest-neighbor scaling, 60 Hz flip emulation, and windowed presentation. The game keeps its original rules, assets, sound, and save format.
+
+## Build
+
+From the repository root, with Python and Visual Studio 2022 C++ tools, and the original game files in `original/`:
+
+```powershell
+& .\tools\build_compat.ps1
+python .\tools\build_patch.py
+```
+
+The package is written to `bin/`. Rebuilding updates the program files in place and keeps an existing `block130.dat`, `block130.sys` and settings. The patch builder verifies the original EXE and the pinned renderer SHA-256. `patch-manifest.json` records the resulting hashes and byte edits.
+
+| File offset | Change |
+| --- | --- |
+| `0x1a05c` | Import `B130D.dll` for DirectDraw creation |
+| `0x8eca` | Create a hidden overlapped window; renderer sizes and shows it |
+| `0x906c` | Handle activation restoration after the sprite surface exists |
+
+cnc-ddraw: [v7.1.0.0 source](https://github.com/FunkyFr3sh/cnc-ddraw/tree/v7.1.0.0), [MIT license](https://github.com/FunkyFr3sh/cnc-ddraw/blob/v7.1.0.0/LICENSE). The build downloads its release DLL and includes its license.
