@@ -56,7 +56,7 @@ static void reject(FILE *stream, const char *expected, const char *name)
 
 int main(void)
 {
-    static const int types[] = {0, 1, 2, 5, 6, 7, 9, 10, 12, 13, 14, 15, 16};
+    static const int types[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17};
     Level source;
     Level loaded;
     FILE *stream;
@@ -77,7 +77,7 @@ int main(void)
         source.cells[i] = types[i];
     }
     check(level_type_valid(-1), "empty type valid");
-    check(!level_type_valid(3), "unknown type invalid");
+    check(!level_type_valid(18) && !level_type_valid(-2), "unknown type invalid");
     stream = tmpfile();
     check(stream != NULL, "roundtrip tmpfile");
     check(level_write(stream, &source, error, sizeof(error)), "write palette");
@@ -99,7 +99,7 @@ int main(void)
            "FAIL: INVALID FORMAT", "positive overflow");
     reject(make_input("BLOCK130 LEVEL 1\n", "-999999999999999999999999", LEVEL_CELLS, 0, "\n", ""),
            "FAIL: INVALID FORMAT", "negative overflow");
-    reject(make_input("BLOCK130 LEVEL 1\n", "3", LEVEL_CELLS, 0, "\n", ""),
+    reject(make_input("BLOCK130 LEVEL 1\n", "18", LEVEL_CELLS, 0, "\n", ""),
            "FAIL: INVALID BLOCK", "invalid type");
     reject(make_input("BLOCK130 LEVEL 1\n", "0", LEVEL_CELLS - 1, 0, "\n", ""),
            "FAIL: INVALID FORMAT", "truncated grid");

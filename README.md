@@ -34,7 +34,7 @@ Click **SOUND PACK** to switch between **ORIGINAL** and **ARCADE**. The selectio
 
 ## LEVEL EDITOR
 
-Choose **LEVEL EDITOR** on the title screen. Select an object on the right, then hold the left mouse button over the grid to place it. Right-click to erase.
+Choose **LEVEL EDITOR** on the title screen. Select an object on the right, then hold the left mouse button over the grid to place it. Right-click to erase. Click the selected brick again to cycle between intact and damaged versions; blue bricks have two damage stages.
 
 | Control | Action |
 | --- | --- |

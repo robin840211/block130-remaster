@@ -53,7 +53,7 @@ The probe creates silent PCM copies with the WAV files' original formats and len
 
 The frame CALL at `0x40900a` dispatches editor rendering or the original `0x407fa0` frame. Playtest calls `0x4012d0` for runtime initialization and replaces all 390 block records, including fragments, adjacency masks and breakable count. Draw CALLs at `0x4081a6`, `0x40821d`, `0x408261`, and `0x4082b1` retain original gameplay rendering and append the trial hint. Trials enter state 2 for the original READY/GO sequence and retain state 4/8 for result animation, audio, and the original phase-nonzero click acknowledgment. The clear wrapper at `0x408266` temporarily sets the stage timer to INT_MAX so the original ranking scan skips insertion, then restores time/place. Four text call hooks replace result prompts and suppress record-only labels during trials. A custom pause menu freezes the original frame and offers retry, editor return, and cancel; retry restores the persistent snapshot before restarting. Rank tables, stage times/places, total elapsed/rank, unlock, stage and mode are restored on trial return or window close.
 
-`level_file.c` provides transactional parsing and validation. Files contain `BLOCK130 LEVEL 1`, followed by exactly 26 rows of 15 space-separated integers. `-1` is empty; supported atlas types are `0, 1, 2, 5, 6, 7, 9, 10, 12, 13, 14, 15, 16`. At least one breakable block is required. UTF-8 BOM and CRLF are accepted. Save writes a temporary file in `custom` and replaces the destination after a complete successful write.
+`level_file.c` provides transactional parsing and validation. Files contain `BLOCK130 LEVEL 1`, followed by exactly 26 rows of 15 space-separated integers. `-1` is empty; supported atlas types are `0..17`. At least one breakable block is required. UTF-8 BOM and CRLF are accepted. Save writes a temporary file in `custom` and replaces the destination after a complete successful write.
 
 Build provenance includes all three translation units, headers, exports, and the original structure layout. The package builder checks every dependency before copying the DLL.
 
@@ -89,3 +89,5 @@ python .\tests\verify_dialog_audio.py --work-dir .\obj\verify\dialog-audio
 ```
 
 The probe reads actual secondary-buffer volume through GetVolume and checks the editor panel animation phases. Title exit confirmation uses the same native animation adapter; YES requests the normal window-close path immediately, without a close sound or contraction.
+
+Repeated palette selection cycles native damage types (0/1, 2/3/4, 7/8, 10/11, 16/17); the existing renderer and collision code retain their durability.

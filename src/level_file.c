@@ -32,25 +32,7 @@ static int whitespace(int ch)
 
 int level_type_valid(int type)
 {
-    switch (type) {
-    case -1:
-    case 0:
-    case 1:
-    case 2:
-    case 5:
-    case 6:
-    case 7:
-    case 9:
-    case 10:
-    case 12:
-    case 13:
-    case 14:
-    case 15:
-    case 16:
-        return 1;
-    default:
-        return 0;
-    }
+    return type >= -1 && type <= 17;
 }
 
 int level_validate(const Level *level, char *error, size_t capacity)

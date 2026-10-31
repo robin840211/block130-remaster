@@ -24,7 +24,8 @@ typedef BOOL (WINAPI *GameSetCursor)(int, int);
 
 static const int types[] = {0,1,2,5,6,7,9,10,12,13,14,15,16};
 static Level draft;
-static int initialized, editing, trial, brush;
+static int initialized, editing, trial, brush, brush_index;
+static int brush_variants[13];
 static int left_down, right_down, was_down, name_focus, replace_name;
 static char level_name[25] = "untitled";
 static char notice[64];
@@ -337,7 +338,7 @@ static void leave_editor(void)
 
 void editor_open(void)
 {
-    if (!initialized) { new_level(); initialized = 1; }
+    if (!initialized) { memcpy(brush_variants,types,sizeof(types)); new_level(); initialized = 1; }
     DWORD attributes = GetFileAttributesA(custom_directory);
     if (attributes == INVALID_FILE_ATTRIBUTES || !(attributes & FILE_ATTRIBUTE_DIRECTORY))
         strcpy_s(notice,sizeof(notice),"FAIL: CUSTOM FOLDER");
@@ -473,6 +474,14 @@ static void draw_browser(POINT cursor, int pressed)
     }
 }
 
+static int next_variant(int index)
+{
+    int type=brush_variants[index], base=types[index];
+    if (base==2) return type==4 ? 2 : type+1;
+    if (base==0 || base==7 || base==10 || base==16) return type==base ? base+1 : base;
+    return type;
+}
+
 static void draw_editor(void)
 {
     ((GameVoid)0x004025a0)();
@@ -499,10 +508,13 @@ static void draw_editor(void)
     centered(568,8,"BLOCKS",2);
     for (int i = 0; i < 14; ++i) {
         int x = 520 + (i%2)*56, y = 40+(i/2)*28;
-        int type = i == 13 ? -1 : types[i];
-        if (brush == type) { fill(x-3,y-3,38,22,0); fill(x-2,y-2,36,20,255); }
+        int type = i == 13 ? -1 : brush_variants[i];
+        if (brush_index == i) { fill(x-3,y-3,38,22,0); fill(x-2,y-2,36,20,255); }
         if (i == 13) text(x,y,"X",0); else block_sprite(x,y,type);
-        if (!browsing && !modal && pressed && hit(cursor,x-4,y-4,44,24)) { brush = type; name_focus=0; }
+        if (!browsing && !modal && pressed && hit(cursor,x-4,y-4,44,24)) {
+            if (brush_index==i && i<13) brush_variants[i]=next_variant(i);
+            brush_index=i; brush=i==13 ? -1 : brush_variants[i]; name_focus=0;
+        }
     }
     const char *labels[] = {"NEW", "LOAD", "SAVE", "TEST", "BACK"};
     for (int i = 0; i < 5; ++i) {

@@ -124,6 +124,7 @@ def exercise(process, hwnd, folder):
     assert not list(custom.glob('*.txt'))
     result['empty_save_and_test_rejected'] = True
 
+    click(588, 48)  # Select another slot before testing the complete first brick.
     grid = [-1] * 390
     for i, value in enumerate(TYPES):
         click(532 + (i % 2) * 56, 48 + (i // 2) * 28)
