@@ -28,13 +28,19 @@ class Mouse:
                 bytes.fromhex('89108b15') + struct.pack('<I', self.memory + 4) +
                 bytes.fromhex('895004b801000000c20400'))
         put(process, entry, code)
+        setter = self.memory + 80
+        set_code = (bytes.fromhex('8b442404a3') + struct.pack('<I', self.memory) +
+                    bytes.fromhex('8b442408a3') + struct.pack('<I', self.memory + 4) +
+                    bytes.fromhex('b801000000c20800'))
+        put(process, setter, set_code)
         previous = W.DWORD()
         checked(protect(process, self.memory, 4096, 0x40, C.byref(previous)))
-        checked(flush(process, entry, len(code)))
-        checked(protect(process, 0x419114, 4, 0x04, C.byref(previous)))
+        checked(flush(process, self.memory, 128))
+        checked(protect(process, 0x419110, 8, 0x04, C.byref(previous)))
+        put(process, 0x419110, struct.pack('<I', setter))
         put(process, 0x419114, struct.pack('<I', entry))
         unused = W.DWORD()
-        checked(protect(process, 0x419114, 4, previous.value, C.byref(unused)))
+        checked(protect(process, 0x419110, 8, previous.value, C.byref(unused)))
         self.move(320, 295)
 
     def move(self, x, y):
@@ -48,7 +54,7 @@ class Mouse:
         checked(post(self.hwnd, 0x205 if right else 0x202, 0, (y << 16) | x))
 
     def start_game(self, capture):
-        self.click(320, 295)
+        self.click(320, 280)
         time.sleep(1)
         capture('mode')
         x = u32(self.process, 0x4B8E78) * 8 + 30

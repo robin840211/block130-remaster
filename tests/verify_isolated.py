@@ -190,6 +190,16 @@ def run(renderer, seconds, play=False, source=None, work_dir=None, scenario=None
                 report['samples'][-1]['blocks_left'] = u32(info.process, 0x41D478)
             last_index, last_time = current, now
         report['surface_end'] = capture_surface(info.process, folder / 'title-end.png')
+        if play:
+            checked(post(hwnd, 0x100, 0x20, 0))
+            checked(post(hwnd, 0x101, 0x20, 0))
+            time.sleep(1)
+            mouse.click(250, 248)
+            deadline = time.monotonic() + 3
+            while u32(info.process, 0x421308) != 0x40 and time.monotonic() < deadline:
+                time.sleep(0.05)
+            assert u32(info.process, 0x421308) == 0x40, 'END GAME did not return to title'
+            time.sleep(0.3)
         checked(post(hwnd, 0x100, 0x1B, 0))
         report['esc_exit'] = wait(info.process, 5000) == 0
         if not report['esc_exit']:

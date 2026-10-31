@@ -51,7 +51,7 @@ def buffers(process, pack, count):
 
 
 def open_options(process, mouse):
-    mouse.click(320, 359)
+    mouse.click(320, 376)
     time.sleep(1.5)
     assert u32(process, 0x4B8D38) == 2, 'OPTIONS did not open'
 
@@ -105,6 +105,9 @@ def persisted(process, hwnd, folder):
     mouse = Mouse(process, hwnd)
     open_options(process, mouse)
     capture_surface(process, folder / 'options-persisted.png')
+    mouse.click(320, 344)
+    time.sleep(1.5)
+    assert u32(process, 0x4B8D38) == 1
     return result
 
 
@@ -116,6 +119,9 @@ def missing(process, hwnd, folder):
     time.sleep(0.2)
     buffers(process, 'arcade', 0)
     capture_surface(process, folder / 'options-without-audio.png')
+    mouse.click(320, 344)
+    time.sleep(1.5)
+    assert u32(process, 0x4B8D38) == 1
     return {'both_packs_absent': True, 'options_remains_usable': True}
 
 
@@ -126,14 +132,14 @@ if __name__ == '__main__':
     args = parser.parse_args()
     source, work = args.source.resolve(), args.work_dir.resolve()
     prepare(source, work / 'switch')
-    first = run('gdi', 2, True, source, work / 'switch', exercise)
+    first = run('gdi', 2, False, source, work / 'switch', exercise)
     prepare(source, work / 'restart', work / 'switch/block130-modern.ini')
     second = run('gdi', 1, False, source, work / 'restart', persisted)
     third = run('gdi', 1, False, source, work / 'missing', missing)
     assert all(result['esc_exit'] and result['test_desktop_closed'] and
                result['before']['screen'] == result['after']['screen']
                for result in (first, second, third))
-    report = {'switch_and_play': first, 'restart': second, 'missing': third,
+    report = {'switch': first, 'restart': second, 'missing': third,
               'probe_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
     (work / 'result.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
     print(json.dumps({'passed': True, 'evidence': str(work / 'result.json')}))

@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <limits.h>
 #include "editor.h"
 #include "level_file.h"
 #include "original_layout.h"
@@ -18,6 +19,7 @@ typedef void (__cdecl *GameText)(int, int, const char *, int);
 typedef int (__cdecl *GameWidth)(const char *);
 typedef int (WINAPI *GameStop)(unsigned int);
 typedef BOOL (WINAPI *GameCursor)(LPPOINT);
+typedef BOOL (WINAPI *GameSetCursor)(int, int);
 
 static const int types[] = {0,1,2,5,6,7,9,10,12,13,14,15,16};
 static Level draft;
@@ -32,6 +34,10 @@ static size_t file_count, file_page;
 static int browsing;
 static int wait_for_release;
 static unsigned int navigation_keys;
+enum { MODAL_NONE, MODAL_ERROR, MODAL_PAUSE, MODAL_SAVED };
+static int modal, title_was_down, right_return;
+static char error_message[64];
+static POINT pause_cursor;
 
 static struct {
     BYTE ranking[0x3e80], total_ranking[0x140];
@@ -75,6 +81,25 @@ static void block_sprite(int x, int y, int type)
     sprite(x, y, source);
 }
 
+static void panel(int x, int y, int width, int height)
+{
+    RECT inside = {88,152,104,168};
+    RECT top = {88,144,104,152}, bottom = {88,168,104,176};
+    RECT left = {80,152,88,168}, right = {104,152,112,168};
+    RECT corners[] = {{80,144,88,152},{104,144,112,152},
+                      {80,168,88,176},{104,168,112,176}};
+    fill(x,y,width,height,255);
+    for (int row=8;row<height-8;row+=16) {
+        sprite(x,y+row,left); sprite(x+width-8,y+row,right);
+        for (int col=8;col<width-8;col+=16) sprite(x+col,y+row,inside);
+    }
+    for (int col=8;col<width-8;col+=16) {
+        sprite(x+col,y,top); sprite(x+col,y+height-8,bottom);
+    }
+    sprite(x,y,corners[0]); sprite(x+width-8,y,corners[1]);
+    sprite(x,y+height-8,corners[2]); sprite(x+width-8,y+height-8,corners[3]);
+}
+
 static void cursor_sprite(POINT point)
 {
     if (point.x >= 0 && point.x <= 624 && point.y >= 0 && point.y <= 464) {
@@ -91,6 +116,12 @@ static int hit(POINT p, int x, int y, int width, int height)
 static void stop_audio(void)
 {
     for (unsigned int i = 0; i < 20; ++i) ((GameStop)0x0040df10)(i);
+}
+
+static void sound(unsigned int slot, int loop)
+{
+    ((GameStop)0x0040df10)(slot);
+    ((int (WINAPI *)(unsigned int, int))0x0040de80)(slot, loop);
 }
 
 static void reset_input(void)
@@ -125,7 +156,7 @@ static void finish_trial(const char *message)
     GI(0x00421308) = 0x200;
     GI(0x004baf20) = GI(0x004baf24) = 0;
     GI(0x00428f60) = (int)GetTickCount();
-    trial = 0; editing = 1;
+    trial = 0; editing = 1; modal = MODAL_NONE;
     reset_input();
     strcpy_s(notice, sizeof(notice), message);
 }
@@ -174,11 +205,12 @@ static void start_trial(void)
     GI(0x0041d478) = count;
     GI(0x004b8da8) = GI(0x004b8e50) = 1;
     GI(0x004baf24) = 0;
-    GI(0x00421308) = 1;
+    GI(0x00421308) = 2;
+    GI(0x004baf20) = GI(0x00428f70) = 0;
     GI(0x00428f60) = (int)GetTickCount();
     reset_input();
     editing = 0; trial = 1; name_focus = 0;
-    ((int (WINAPI *)(unsigned int, int))0x0040de80)(5, 1);
+    sound(14, 0);
 }
 
 static int valid_name(const char *name)
@@ -279,7 +311,7 @@ static void leave_editor(void)
 {
     finish_trial("");
     stop_audio();
-    editing = browsing = name_focus = 0;
+    editing = browsing = name_focus = modal = 0;
     reset_input();
     for (int i = 0; i < 8; ++i) ((GameDialog)0x0040b220)(i);
     GI(0x00421308) = 0x40;
@@ -294,14 +326,68 @@ void editor_open(void)
     if (attributes == INVALID_FILE_ATTRIBUTES || !(attributes & FILE_ATTRIBUTE_DIRECTORY))
         strcpy_s(notice,sizeof(notice),"FAIL: CUSTOM FOLDER");
     stop_audio();
-    editing = 1; browsing = name_focus = 0;
+    editing = 1; browsing = name_focus = modal = 0;
+    for (int i=0;i<8;++i) ((GameDialog)0x0040b220)(i);
     reset_input();
     GI(0x00421308) = 0x200;
 }
 
+static void show_notice(void)
+{
+    int failed=strncmp(notice,"FAIL:",5)==0;
+    if (!failed && strcmp(notice,"SAVED")) return;
+    strcpy_s(error_message,sizeof(error_message),failed ? notice+6 : level_name);
+    notice[0]=0; modal=failed ? MODAL_ERROR : MODAL_SAVED; name_focus=0;
+    reset_input(); wait_for_release=1;
+    sound(failed ? 10u : 12u,0);
+}
+
+static void pause_trial(void)
+{
+    (*(GameCursor *)0x00419114)(&pause_cursor);
+    ((GameStop)0x0040df10)(5); ((GameStop)0x0040df10)(18);
+    sound(12,0); modal=MODAL_PAUSE; reset_input();
+}
+
+static void dismiss_modal(void)
+{
+    int paused=modal==MODAL_PAUSE;
+    modal=MODAL_NONE; reset_input(); wait_for_release=1;
+    sound(13,0);
+    if (paused) (*(GameSetCursor *)0x00419110)(pause_cursor.x,pause_cursor.y);
+    if (paused && GI(0x00421308)==1) sound(GI(0x004b8fcc)>0 ? 18u : 5u,1);
+    GI(0x00428f60)=(int)GetTickCount();
+}
+
+static void draw_modal(POINT cursor, int pressed)
+{
+    if (modal==MODAL_ERROR || modal==MODAL_SAVED) {
+        panel(112,144,416,192);
+        centered(320,160,modal==MODAL_ERROR ? "FAIL" : "SAVED",2);
+        centered(320,216,error_message,0);
+        int hover=hit(cursor,144,288,352,24);
+        centered(320,288,"OK",hover);
+        if (pressed && hover) dismiss_modal();
+    } else if (modal==MODAL_PAUSE) {
+        panel(144,128,352,224);
+        centered(320,144,"PAUSE",2);
+        const char *labels[]={"TRY AGAIN","BACK TO EDITOR","CANCEL"};
+        for (int i=0;i<3;++i) {
+            int y=192+i*48, hover=hit(cursor,160,y,320,24);
+            centered(320,y,labels[i],hover);
+            if (pressed && hover) {
+                if (i==0) { finish_trial(""); start_trial(); }
+                else if (i==1) finish_trial("");
+                else dismiss_modal();
+                return;
+            }
+        }
+    }
+}
+
 static void draw_browser(POINT cursor, int pressed)
 {
-    fill(32,48,448,368,0); fill(34,50,444,364,255);
+    panel(32,48,448,368);
     centered(256,64,"LOAD LEVEL",2);
     if (!file_count) centered(256,112,"NO LEVELS",0);
     for (size_t i = 0; i < 11 && file_page + i < file_count; ++i) {
@@ -326,17 +412,18 @@ static void draw_browser(POINT cursor, int pressed)
 static void draw_editor(void)
 {
     ((GameVoid)0x004025a0)();
+    show_notice();
     POINT cursor = {-1,-1};
     (*(GameCursor *)0x00419114)(&cursor);
     int pressed = left_down && !was_down;
     was_down = left_down;
-    if (browsing) wait_for_release = 1;
+    if (browsing || modal) wait_for_release = 1;
     else if (!left_down && !right_down) wait_for_release = 0;
     fill(0,0,640,480,255);
     centered(256,0,"LEVEL EDITOR",2);
     for (int x = 0; x <= LEVEL_COLS; ++x) fill(16+x*32,16,1,417,3);
     for (int y = 0; y <= LEVEL_ROWS; ++y) fill(16,16+y*16,481,1,3);
-    if (!browsing && !wait_for_release && hit(cursor,16,16,480,416) && (left_down || right_down)) {
+    if (!browsing && !modal && !wait_for_release && hit(cursor,16,16,480,416) && (left_down || right_down)) {
         int col = (cursor.x - 16) / 32, row = (cursor.y - 16) / 16;
         draft.cells[row * LEVEL_COLS + col] = right_down ? -1 : brush;
         notice[0] = 0; name_focus = 0;
@@ -351,12 +438,12 @@ static void draw_editor(void)
         int type = i == 13 ? -1 : types[i];
         if (brush == type) { fill(x-3,y-3,38,22,0); fill(x-2,y-2,36,20,255); }
         if (i == 13) text(x,y,"X",0); else block_sprite(x,y,type);
-        if (!browsing && pressed && hit(cursor,x-4,y-4,44,24)) { brush = type; name_focus=0; }
+        if (!browsing && !modal && pressed && hit(cursor,x-4,y-4,44,24)) { brush = type; name_focus=0; }
     }
     const char *labels[] = {"NEW", "LOAD", "SAVE", "TEST", "BACK"};
     for (int i = 0; i < 5; ++i) {
         int y = 256 + i*32;
-        int hover = !browsing && hit(cursor,512,y,120,24);
+        int hover = !browsing && !modal && hit(cursor,512,y,120,24);
         centered(568,y,labels[i],hover);
         if (pressed && hover) {
             name_focus = 0;
@@ -367,21 +454,81 @@ static void draw_editor(void)
             if (i == 4) leave_editor();
         }
     }
-    if (!browsing && pressed && hit(cursor,16,440,480,18)) { name_focus=replace_name=1; }
+    if (!browsing && !modal && pressed && hit(cursor,16,440,480,18)) { name_focus=replace_name=1; }
     char label[64];
     sprintf_s(label,sizeof(label),"NAME: %s%s",level_name,name_focus ? "_" : "");
     text(16,440,label,name_focus);
-    text(16,460,notice[0] ? notice : "LEFT: DRAW   RIGHT: ERASE   F5: TEST",0);
-    if (browsing) draw_browser(cursor,pressed);
+    text(16,460,"LEFT: DRAW  RIGHT: ERASE  F5: TEST  ESC: BACK",0);
+    if (strncmp(notice,"FAIL:",5) && strcmp(notice,"SAVED")) centered(568,432,notice,0);
+    if (browsing) draw_browser(cursor,pressed && !modal);
+    int old_modal=modal;
+    show_notice();
+    if (modal) draw_modal(cursor,pressed && old_modal==modal);
     cursor_sprite(cursor);
 }
 
+static int top_dialog(void)
+{
+    static const int order[]={7,1,3,4,0,6,2,5};
+    int state=GI(0x00421308);
+    for (int i=0;i<8;++i) {
+        int id=order[i], gameplay=id==2 || id==5;
+        if ((gameplay ? (state&15)!=0 : state==0x40) && GI(0x004b8d38+id*0x38)!=1)
+            return id;
+    }
+    return -1;
+}
+
+static int close_original_menu(void)
+{
+    int id=top_dialog();
+    if (id<0) return 0;
+    if (GI(0x004b8d38+id*0x38)!=4) {
+        sound(13,0);
+        if ((id==2 || id==5) && GI(0x00421308)==1)
+            sound(GI(0x004b8fcc)>0 ? 18u : 5u,1);
+        GI(0x004b8d38+id*0x38)=4;
+    }
+    GI(0x004290d0)=0;
+    return 1;
+}
+
+static void __cdecl draw_title(void)
+{
+    int down=GI(0x004290d0)!=0, pressed=down && !title_was_down;
+    title_was_down=down;
+    GI(0x004290d0)=0;
+    ((GameVoid)0x00405a60)();
+    GI(0x004290d0)=down;
+    fill(0,256,640,136,255);
+    POINT cursor={-1,-1};
+    (*(GameCursor *)0x00419114)(&cursor);
+    const char *labels[]={"GAME START","RANKING","LEVEL EDITOR","OPTIONS"};
+    int interactive=top_dialog()<0;
+    for (int i=0;i<4;++i) {
+        int y=272+i*32, hover=interactive && hit(cursor,176,y,288,24);
+        centered(320,y,labels[i],hover);
+        if (pressed && hover) {
+            sound(12,0); GI(0x004290d0)=0;
+            if (i==0) GI(0x004b8e88)=2;
+            if (i==1) {
+                ((GameStop)0x0040df10)(1);
+                GI(0x00421308)=0x100; GI(0x004baf20)=0;
+            }
+            if (i==2) editor_open();
+            if (i==3) GI(0x004b8d38)=2;
+        }
+    }
+    cursor_sprite(cursor);
+}
+
+static void __cdecl draw_trial(void);
+
 static int __cdecl frame(void)
 {
-    if (!editing) {
+    if (!editing && modal!=MODAL_PAUSE) {
         int result = ((GameFrame)0x00407fa0)();
-        if (trial && (GI(0x00421308)==4 || GI(0x00421308)==8))
-            finish_trial(GI(0x00421308)==4 ? "CLEAR" : "TRY AGAIN");
+        if (trial) GI(0x0041d47c)=saved.elapsed;
         return result;
     }
     DWORD now = GetTickCount();
@@ -389,7 +536,18 @@ static int __cdecl frame(void)
     ((DWORD *)0x0049f6ac)[index] = now - (DWORD)GI(0x00428f60);
     GI(0x00428f60) = (int)now;
     GI(0x0041ce50) = (index + 1) % 2000;
-    draw_editor();
+    if (editing) draw_editor();
+    else {
+        ((GameVoid)0x004025a0)();
+        fill(0,0,640,480,255);
+        draw_trial();
+        POINT cursor={-1,-1};
+        (*(GameCursor *)0x00419114)(&cursor);
+        int pressed=left_down && !was_down;
+        was_down=left_down;
+        draw_modal(cursor,pressed);
+        cursor_sprite(cursor);
+    }
     IDirectDrawSurface_Flip(*(LPDIRECTDRAWSURFACE *)0x004baf34, NULL, DDFLIP_WAIT);
     return 1;
 }
@@ -399,24 +557,65 @@ static void __cdecl draw_trial(void)
     ((GameVoid)0x00406c00)();
     if (trial) {
         fill(510,424,130,56,255);
-        centered(574,432,"ESC: EDIT",0);
+        centered(574,432,"ESC: MENU",0);
         centered(574,456,"TEST",2);
     }
+}
+
+static void __cdecl trial_clear(void)
+{
+    int stage=GI(0x00425268);
+    int *timer=(int *)0x004251a0+stage, *place=(int *)0x004b8ef4+stage;
+    int previous_time=*timer, previous_place=*place;
+    if (trial && GI(0x004baf20)==0) *timer=INT_MAX;
+    ((GameVoid)0x004050a0)();
+    if (trial) { *timer=previous_time; *place=previous_place; }
+}
+
+static void __cdecl result_prompt(int x,int y,const char *value,int style)
+{
+    if (trial) centered(256,y,"CLICK TO RETURN TO EDITOR",style);
+    else text(x,y,value,style);
+}
+
+static void __cdecl result_record(int x,int y,const char *value,int style)
+{
+    if (!trial) text(x,y,value,style);
 }
 
 static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
 {
     if (message == WM_CLOSE || message == WM_DESTROY) finish_trial("");
-    if (message == WM_KILLFOCUS) { reset_input(); navigation_keys = 0; }
-    unsigned int key = wparam == VK_ESCAPE ? 1u : wparam == VK_F5 ? 2u : 0u;
-    if (key && message == WM_KEYUP) navigation_keys &= ~key;
-    if (key && message == WM_KEYDOWN) {
+    if (message == WM_KILLFOCUS) { reset_input(); navigation_keys=0; right_return=0; }
+    unsigned int key=wparam==VK_ESCAPE ? 1u : wparam==VK_F5 ? 2u : 0u;
+    if (key && message==WM_KEYUP) navigation_keys &= ~key;
+    if (key && message==WM_KEYDOWN) {
         if (navigation_keys & key) return 0;
-        if (editing || trial) navigation_keys |= key;
+        if (editing || trial || top_dialog()>=0 || GI(0x00421308)!=0x40)
+            navigation_keys |= key;
     }
-    if (trial && message == WM_KEYDOWN) {
-        if (wparam == VK_ESCAPE || wparam == VK_F5) finish_trial("");
-        return 0;
+    if (message==WM_RBUTTONUP && right_return) { right_return=0; return 0; }
+    if (message==WM_RBUTTONDOWN) {
+        if (modal) { right_return=1; dismiss_modal(); return 0; }
+        if (editing && browsing) { right_return=1; browsing=0; reset_input(); wait_for_release=1; sound(13,0); return 0; }
+        if (!editing && !trial && close_original_menu()) { right_return=1; return 0; }
+    }
+    if (modal) {
+        if (message==WM_LBUTTONDOWN) { left_down=1; return 0; }
+        if (message==WM_LBUTTONUP) { left_down=0; return 0; }
+        if (message==WM_MOUSEMOVE) return 0;
+        if (message==WM_KEYDOWN) {
+            if (wparam==VK_ESCAPE || (modal!=MODAL_PAUSE && wparam==VK_RETURN)) dismiss_modal();
+            return 0;
+        }
+        if (message==WM_CHAR) return 0;
+    }
+    if (trial) {
+        if (message==WM_KEYDOWN) { pause_trial(); return 0; }
+        if (message==WM_LBUTTONDOWN && (GI(0x00421308)==4 || GI(0x00421308)==8)) {
+            if (GI(0x004baf20)!=0) finish_trial("");
+            return 0;
+        }
     }
     if (editing) {
         if (message == WM_LBUTTONDOWN) { left_down=1; return 0; }
@@ -425,7 +624,10 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LP
         if (message == WM_RBUTTONUP) { right_down=0; return 0; }
         if (message == WM_MOUSEMOVE) return 0;
         if (message == WM_KEYDOWN) {
-            if (wparam == VK_ESCAPE) { if (browsing) browsing=0; else leave_editor(); }
+            if (wparam == VK_ESCAPE) {
+                if (browsing) { browsing=0; wait_for_release=1; sound(13,0); }
+                else leave_editor();
+            }
             else if (wparam == VK_F5 && !browsing) start_trial();
             else if (wparam == VK_RETURN) name_focus=0;
             return 0;
@@ -445,6 +647,25 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LP
             }
             return 0;
         }
+    }
+    if (message==WM_KEYDOWN && wparam==VK_ESCAPE) {
+        if (close_original_menu()) return 0;
+        int state=GI(0x00421308);
+        if ((state&15)!=0 || state==0x10)
+            return CallWindowProcA(previous_proc,window,message,VK_SPACE,lparam);
+        if (state==0x100) {
+            sound(14,0); ((GameStop)0x0040df10)(16);
+            GI(0x004baf28)=GI(0x0049d280)=0;
+            GI(0x00421308)=0x40; GI(0x004baf20)=GI(0x004baf24)=0;
+            reset_input(); return 0;
+        }
+        if (state==0x80) {
+            ((GameStop)0x0040df10)(17); sound(13,0);
+            ((GameDialog)0x0040b220)(6); GI(0x004b8e88)=2;
+            GI(0x00421308)=0x40; GI(0x004baf20)=GI(0x004baf24)=0;
+            reset_input(); return 0;
+        }
+        if (state!=0x40) return 0;
     }
     return CallWindowProcA(previous_proc, window, message, wparam, lparam);
 }
@@ -469,6 +690,12 @@ BOOL editor_install(const char *directory)
     sprintf_s(custom_directory,MAX_PATH,"%scustom",directory);
     CreateDirectoryA(custom_directory,NULL);
     if (!hook_call(0x0040900a,0x00407fa0,(uintptr_t)frame)) return FALSE;
+    if (!hook_call(0x00408431,0x00405a60,(uintptr_t)draw_title)) return FALSE;
+    if (!hook_call(0x00408266,0x004050a0,(uintptr_t)trial_clear)) return FALSE;
+    if (!hook_call(0x00405516,0x004026c0,(uintptr_t)result_prompt)) return FALSE;
+    if (!hook_call(0x00405a49,0x004026c0,(uintptr_t)result_prompt)) return FALSE;
+    if (!hook_call(0x00405564,0x004026c0,(uintptr_t)result_record)) return FALSE;
+    if (!hook_call(0x00405752,0x004026c0,(uintptr_t)result_record)) return FALSE;
     static const uintptr_t draw_calls[] = {0x004081a6,0x0040821d,0x00408261,0x004082b1};
     for (int i=0;i<4;++i)
         if (!hook_call(draw_calls[i],0x00406c00,(uintptr_t)draw_trial)) return FALSE;

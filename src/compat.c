@@ -99,7 +99,7 @@ static void draw_option_text(int row, const char *text, int style)
 
 static void __cdecl draw_options(void)
 {
-    static const int rows[] = {4, 6, 8, 10, 12, 16};
+    static const int rows[] = {4, 6, 8, 10, 16};
     GAME_INT(0x004b8d28) = 16;
     GAME_INT(0x004b8d2c) = 5;
     GAME_INT(0x004b8d30) = 48;
@@ -126,7 +126,7 @@ static void __cdecl draw_options(void)
     int hover = -1;
     if (interactive && cursor.x > GAME_INT(0x004b8d28) * 8 &&
         cursor.x < (GAME_INT(0x004b8d28) + GAME_INT(0x004b8d30)) * 8) {
-        for (int i = 0; i < 6; ++i) {
+        for (int i = 0; i < 5; ++i) {
             int top = (GAME_INT(0x004b8d2c) + rows[i]) * 16;
             if (cursor.y > top && cursor.y < top + 16) hover = i;
         }
@@ -135,10 +135,6 @@ static void __cdecl draw_options(void)
         if (hover == 3) {
             switch_sound_pack();
         } else if (hover == 4) {
-            previous_down = 0;
-            editor_open();
-            return;
-        } else if (hover == 5) {
             play_sound(13);
             GAME_INT(0x004b8d38) = 4;
         } else {
@@ -148,9 +144,9 @@ static void __cdecl draw_options(void)
         }
     }
     const char *labels[] = {"ADJUST VOLUME", "RESET YOUR DATA", "DISPLAY BROKEN BLOCKS",
-        (selected_pack ? "SOUND PACK: ARCADE" : "SOUND PACK: ORIGINAL"), "LEVEL EDITOR", "CLOSE"};
+        (selected_pack ? "SOUND PACK: ARCADE" : "SOUND PACK: ORIGINAL"), "CLOSE"};
     draw_option_text(1, "OPTION", 2);
-    for (int i = 0; i < 6; ++i) draw_option_text(rows[i], labels[i], hover == i);
+    for (int i = 0; i < 5; ++i) draw_option_text(rows[i], labels[i], hover == i);
     if (cursor.x >= 0 && cursor.x <= 624 && cursor.y >= 0 && cursor.y <= 464) {
         RECT source = {112, 144, 128, 160};
         IDirectDrawSurface_BltFast(*(LPDIRECTDRAWSURFACE *)0x004baf38,

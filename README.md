@@ -16,7 +16,8 @@ The game opens in a 960×720 window. Drag a window edge to resize it.
 | Release the left mouse button | Spring the paddle upward |
 | Other keyboard keys | Pause |
 | Ctrl+Tab | Release the mouse |
-| ESC | Save records and exit |
+| ESC | Open the pause menu during play; go back in menus; save records and exit on the title screen |
+| Right-click in a menu | Go back one level |
 
 TIME TRIAL MODE contains 50 stages and ranks your total completion time. Complete all stages to unlock stage selection in FREE MODE.
 
@@ -31,7 +32,7 @@ Click **SOUND PACK** to switch between **ORIGINAL** and **ARCADE**. The selectio
 
 ## LEVEL EDITOR
 
-Choose **OPTIONS → LEVEL EDITOR**. Select an object on the right, then hold the left mouse button over the grid to place it. Right-click to erase.
+Choose **LEVEL EDITOR** on the title screen. Select an object on the right, then hold the left mouse button over the grid to place it. Right-click to erase.
 
 | Control | Action |
 | --- | --- |
@@ -40,16 +41,23 @@ Choose **OPTIONS → LEVEL EDITOR**. Select an object on the right, then hold th
 | SAVE | Save the stage; an existing file with the same name is updated |
 | LOAD | Select a saved stage; use PREV/NEXT to change pages |
 | TEST / F5 | Try the current stage |
-| ESC / F5 during a trial | Return to the editor |
+| ESC during a trial | Open TRY AGAIN / BACK TO EDITOR / CANCEL |
 | BACK / ESC while editing | Return to the title screen |
 
-A trial returns to the editor after you clear the stage or run out of balls. A stage needs at least one breakable object.
+Trials begin with READY/GO. Clearing the stage or running out of balls plays the result animation; click to return to the editor. A stage needs at least one breakable object.
+
+In the pause menu, **TRY AGAIN** restarts the trial, **BACK TO EDITOR** returns to editing, and **CANCEL** resumes the trial. ESC or right-click closes the menu.
+
+Save results and errors appear in a dialog. Close it with **OK**, ESC, or right-click. The controls remain visible along the bottom.
+
+ESC returns from RANKING to the title screen, and from name entry to MODE SELECT.
 
 Custom stages are stored in `bin\custom`, which is created at startup. Share a stage's `.txt` file; the recipient can put it in their own `custom` directory and open it with LOAD.
 
 | Message | Action |
 | --- | --- |
-| SAVED / LOADED | The stage was saved or loaded |
+| SAVED | Close the dialog and continue editing |
+| LOADED | The stage is ready |
 | FAIL: ADD BREAKABLE BLOCK | Add a breakable object |
 | FAIL: INVALID FORMAT / INVALID BLOCK | Check the stage file or obtain another copy |
 | FAIL: INVALID NAME | Choose another filename, such as `my_level` |

@@ -16,6 +16,8 @@ PERSISTENT = ((0x41D488, 0x3E80), (0x428F78, 0x140), (0x4251A0, 200),
 
 
 def exercise(process, hwnd, folder):
+    from PIL import Image
+
     result = {}
     mouse = Mouse(process, hwnd)
     custom = folder / 'custom'
@@ -23,7 +25,22 @@ def exercise(process, hwnd, folder):
 
     def capture(name):
         time.sleep(0.15)
-        return capture_surface(process, folder / (name + '.png'))
+        path = folder / (name + '.png')
+        capture_surface(process, path)
+        return path
+
+    def image_region(path, box):
+        with Image.open(path) as image:
+            return image.convert('RGB').crop(box).tobytes()
+
+    def footer_pixels(path):
+        return image_region(path, (0, 460, 640, 476))
+
+    clean_capture = None
+
+    def check_footer(path):
+        assert clean_capture is not None
+        assert footer_pixels(path) == footer_pixels(clean_capture), 'Editor controls footer changed'
 
     def key(value, repeats=0):
         checked(post(hwnd, 0x100, value, 0))
@@ -34,8 +51,8 @@ def exercise(process, hwnd, folder):
         checked(post(hwnd, 0x101, value, 0))
         time.sleep(0.2)
 
-    def state(expected):
-        deadline = time.monotonic() + 2
+    def wait_state(expected, timeout=2):
+        deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             if u32(process, 0x421308) == expected:
                 return
@@ -43,8 +60,11 @@ def exercise(process, hwnd, folder):
         capture('failure')
         raise AssertionError(('state', expected, u32(process, 0x421308)))
 
-    def click(x, y):
-        mouse.click(x, y)
+    def state(expected):
+        wait_state(expected)
+
+    def click(x, y, right=False):
+        mouse.click(x, y, right=right)
         time.sleep(0.1)
 
     def name(value):
@@ -56,21 +76,54 @@ def exercise(process, hwnd, folder):
     def snapshot():
         return [read(process, address, size) for address, size in PERSISTENT]
 
-    def editor():
-        click(320, 359)
-        time.sleep(1)
-        assert u32(process, 0x4B8D38) == 2
-        capture('options')
-        click(320, 280)
-        state(0x200)
+    def check_trial_persistent(before):
+        current = snapshot()
+        assert current[0] == before[0], 'Ranking table changed during trial'
+        assert current[1] == before[1], 'Total ranking table changed during trial'
+        assert current[2][4:] == before[2][4:], 'Nonzero stage times changed during trial'
+        assert current[3][4:] == before[3][4:], 'Nonzero stage places changed during trial'
+        assert current[5] == before[5], 'Rank changed during trial'
+        assert current[6] == before[6], 'Unlock state changed during trial'
 
-    editor()
-    click(568, 360)
+    def dismiss_notice(capture_name):
+        path = capture(capture_name)
+        check_footer(path)
+        click(320, 296)
+        state(0x200)
+        return path
+
+    def start_trial(capture_ready=False):
+        key(0x74)
+        state(2)
+        if capture_ready:
+            capture('trial-ready')
+        wait_state(1, 12)
+        assert u32(process, 0x421308) == 1
+
+    def check_trial_objects():
+        blocks = read(process, 0x4290D8, 390 * 0x490)
+        for i, value in enumerate(grid):
+            offset = i * 0x490
+            active, kind, mask = struct.unpack_from('<iii', blocks, offset)
+            assert (active, kind) == ((1, 9999) if value < 0 else (2, value))
+            if value >= 0:
+                assert struct.unpack_from('<32i', blocks, offset + 12) == (1,) * 32
+                assert struct.unpack_from('<d', blocks, offset + 0x90)[0] == 18 + (i % 15) * 32
+                assert struct.unpack_from('<d', blocks, offset + 0x190)[0] == 18 + (i // 15) * 16
+        assert struct.unpack_from('<i', blocks, 8)[0] == 15
+        assert u32(process, 0x41D478) == 9
+
+    click(320, 344)  # LEVEL EDITOR on the title screen
     state(0x200)
-    capture('empty-fail')
-    click(568, 328)
+    clean_capture = capture('editor-clean')
+
+    click(568, 352)  # TEST an empty level
+    dismiss_notice('empty-test-error')
+    click(568, 320)  # SAVE an empty level
+    dismiss_notice('empty-save-error')
     assert not list(custom.glob('*.txt'))
     result['empty_save_and_test_rejected'] = True
+
     grid = [-1] * 390
     for i, value in enumerate(TYPES):
         click(532 + (i % 2) * 56, 48 + (i // 2) * 28)
@@ -83,75 +136,126 @@ def exercise(process, hwnd, folder):
     click(32, 40)
     grid[15] = 0
     name('probe')
-    click(568, 328)
+    click(568, 320)
     saved = custom / 'probe.txt'
     expected = 'BLOCK130 LEVEL 1\n' + ''.join(
         ' '.join(map(str, grid[row * 15:(row + 1) * 15])) + '\n' for row in range(26))
+    saved_capture = dismiss_notice('editor-saved-popup')
     assert saved.read_text(encoding='utf-8') == expected
-    capture('editor-saved')
     result['all_types_save_and_erase'] = True
 
     click(568, 264)  # NEW
+    click(532, 48)
+    click(480, 424)
+    name('probe')
     click(568, 296)  # LOAD
     capture('browser')
     click(100, 104)
+    loaded_capture = capture('editor-loaded')
+    check_footer(loaded_capture)
     click(568, 328)
+    dismiss_notice('post-load-saved-popup')
     assert saved.read_text(encoding='utf-8') == expected
     # Invalid load must preserve the existing draft and filename.
     (custom / 'bad.txt').write_text('BLOCK130 LEVEL 1\n0\n', encoding='utf-8')
     click(568, 296)
     click(100, 104)
-    capture('invalid-fail')
-    click(568, 328)
+    dismiss_notice('invalid-load-error')
     assert saved.read_text(encoding='utf-8') == expected
     # Invalid Windows device names fail without replacing the current file.
     name('CON')
-    click(568, 328)
-    capture('name-fail')
+    click(568, 320)
+    dismiss_notice('name-error')
     assert not (custom / 'CON.txt').exists()
     name('probe')
-    click(568, 328)
+    click(568, 320)
+    dismiss_notice('post-name-saved-popup')
     assert saved.read_text(encoding='utf-8') == expected
     result['load_overwrite_and_invalid_preserves_draft'] = True
 
     before = snapshot()
-    key(0x74, repeats=3)  # F5
-    state(1)
-    blocks = read(process, 0x4290D8, 390 * 0x490)
-    for i, value in enumerate(grid):
-        offset = i * 0x490
-        active, kind, mask = struct.unpack_from('<iii', blocks, offset)
-        assert (active, kind) == ((1, 9999) if value < 0 else (2, value))
-        if value >= 0:
-            assert struct.unpack_from('<32i', blocks, offset + 12) == (1,) * 32
-            assert struct.unpack_from('<d', blocks, offset + 0x90)[0] == 18 + (i % 15) * 32
-            assert struct.unpack_from('<d', blocks, offset + 0x190)[0] == 18 + (i // 15) * 16
-    assert struct.unpack_from('<i', blocks, 8)[0] == 15
-    assert u32(process, 0x41D478) == 9
+    start_trial(capture_ready=True)
+    check_trial_objects()
+    mouse.move(200, 440)
+    time.sleep(0.2)
+    paddle_before = u32(process, 0x49d288)
+    key(0x1b)
+    click(400, 296)  # CANCEL after moving the cursor away from the paddle.
+    assert u32(process, 0x49d288) == paddle_before
     mouse.click(250, 440, right=True)
     time.sleep(0.3)
     assert u32(process, 0x498444) > 0
     capture('trial')
-    key(0x1B, repeats=3)
+
+    original_state = u32(process, 0x421308)
+    key(0x1B, repeats=3)  # Repeated keydown while held opens one pause.
+    assert u32(process, 0x421308) == original_state
+    pause_capture = capture('pause-open')
+    key(0x1B, repeats=3)  # A held second press dismisses the pause once.
+    assert u32(process, 0x421308) == original_state
+    resumed_capture = capture('pause-esc-dismissed')
+    assert image_region(pause_capture, (200, 128, 440, 180)) != image_region(
+        resumed_capture, (200, 128, 440, 180)), 'Pause overlay did not dismiss'
+
+    key(0x1B)
+    assert u32(process, 0x421308) == original_state
+    capture('pause-try-again')
+    click(320, 200)
+    state(2)
+    wait_state(1, 12)
+    check_trial_persistent(before)
+    check_trial_objects()
+    capture('trial-restarted')
+
+    original_state = u32(process, 0x421308)
+    key(0x1B)
+    assert u32(process, 0x421308) == original_state
+    capture('pause-back-to-editor')
+    click(320, 248)
     state(0x200)
     assert snapshot() == before
-    click(568, 328)
+    click(568, 320)
+    dismiss_notice('post-trial-saved-popup')
     assert saved.read_text(encoding='utf-8') == expected
-    result['trial_original_objects_ball_and_esc_return'] = True
+    result['trial_pause_retry_back_and_snapshot_restore'] = True
 
-    for trigger, address, value in [('clear', 0x41D478, 0), ('death', 0x4B8FC8, 0)]:
-        key(0x74)
-        state(1)
+    start_trial()
+    original_state = u32(process, 0x421308)
+    key(0x1B)
+    assert u32(process, 0x421308) == original_state
+    capture('pause-right-dismiss')
+    click(320, 240, right=True)
+    assert u32(process, 0x421308) == original_state
+    result['pause_right_dismiss_keeps_trial_state'] = True
+
+    for trigger, address, value, result_state in (
+        ('clear', 0x41D478, 0, 4), ('death', 0x4B8FC8, 0, 8)):
+        if trigger == 'death':
+            start_trial()
         put(process, address, struct.pack('<i', value))
+        wait_state(result_state, 12)
+        phase_deadline = time.monotonic() + 2
+        while u32(process, 0x4BAF20) == 0 and time.monotonic() < phase_deadline:
+            if u32(process, 0x421308) != result_state:
+                raise AssertionError((trigger, 'left result state before animation phase'))
+            time.sleep(0.02)
+        assert u32(process, 0x4BAF20) > 0, (trigger, 'result phase did not advance')
+        time.sleep(0.9)
+        assert u32(process, 0x421308) == result_state, (trigger, 'returned before click')
+        assert u32(process, 0x4BAF20) > 0, (trigger, 'result phase ended before capture')
+        check_trial_persistent(before)
+        capture(trigger + '-original-animation')
+        click(320, 240)
         state(0x200)
-        assert snapshot() == before
-        capture(trigger + '-return')
-    result['clear_death_return_and_persistent_restore'] = True
+        assert snapshot() == before, (trigger, 'persistent snapshot was not restored')
+        assert saved.read_text(encoding='utf-8') == expected
+        capture(trigger + '-editor-return')
+    result['clear_death_click_return_and_persistent_restore'] = True
+
     key(0x1B, repeats=3)
     state(0x40)
-    result['editor_esc_returns_menu'] = True
+    result['editor_esc_returns_title'] = True
     return result
-
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
