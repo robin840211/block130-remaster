@@ -46,3 +46,14 @@ python .\tests\verify_sound_packs.py --work-dir .\obj\verify\sound-packs
 ```
 
 The probe creates silent PCM copies with the WAV files' original formats and lengths. It checks loaded buffer paths and slot counts, repeated switching and held-click behavior, persistence across process restarts, the volume dialog, gameplay, and empty-pack behavior. Its working directory must be new. The report distinguishes these checks from audible-output verification.
+
+## Level files
+
+`level_file.c` provides transactional parsing and validation for custom levels. Files contain `BLOCK130 LEVEL 1`, followed by exactly 26 rows of 15 space-separated integers. `-1` is empty; supported atlas types are `0, 1, 2, 5, 6, 7, 9, 10, 12, 13, 14, 15, 16`. At least one breakable block is required. UTF-8 BOM and CRLF are accepted. Save writes a temporary file and replaces the destination after a complete successful write.
+
+`test_level_file.c` exercises text parsing and writing using standard C. From a Visual Studio developer prompt:
+
+```powershell
+cl /nologo /W4 /WX /Isrc tests\test_level_file.c src\level_file.c /Feobj\test_level_file.exe /Foobj\
+.\obj\test_level_file.exe
+```
