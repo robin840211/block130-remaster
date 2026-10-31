@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.16)
+project(block130_recovered_stage C)
+add_library(block130_stage STATIC src/stage_loader.c)
+target_include_directories(block130_stage PUBLIC src)
+set_target_properties(block130_stage PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED YES)
+add_executable(verify_stage_loader ../tests/verify_stage_loader.c)
+target_link_libraries(verify_stage_loader PRIVATE block130_stage)
