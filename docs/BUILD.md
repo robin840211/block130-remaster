@@ -1,6 +1,6 @@
 # Compatibility source
 
-`compat.c` builds the 32-bit `B130D.dll`. It forwards DirectDraw creation to the pinned cnc-ddraw `B130R.dll`, which runs Block 1.30's original 640×480 indexed display in a resizable window.
+`compat.c` builds the 32-bit `B130D.dll`. It forwards DirectDraw creation to the pinned cnc-ddraw `B130R.dll` and replaces Block 1.30's bitmap uploader with an indexed surface copy. The original 256-entry bitmap data is copied without GDI color remapping; source color key 71 remains transparent. The original palette capabilities retain the white background.
 
 The renderer stores and composites the original 640×480 indexed surfaces in memory, then presents through GDI at the configured window size. `ddraw.ini` uses 960×720, nearest-neighbor scaling, 60 Hz flip emulation, and windowed presentation. The game keeps its original rules, assets, sound, and save format.
 
@@ -20,6 +20,8 @@ The package is written to `bin/`. Rebuilding updates the program files in place 
 | `0x1a05c` | Import `B130D.dll` for DirectDraw creation |
 | `0x8eca` | Create a hidden overlapped window; renderer sizes and shows it |
 | `0x906c` | Handle activation restoration after the sprite surface exists |
+
+At runtime the shim redirects the loader at VA `0x402420` to `upload_bitmap`, using the original cdecl signature. The binary has a fixed image base of `0x400000`. Resource dimensions and format, the loader bytes, Lock results and destination pitch are checked before copying.
 
 cnc-ddraw: [v7.1.0.0 source](https://github.com/FunkyFr3sh/cnc-ddraw/tree/v7.1.0.0), [MIT license](https://github.com/FunkyFr3sh/cnc-ddraw/blob/v7.1.0.0/LICENSE). The build downloads its release DLL and includes its license.
 
