@@ -90,4 +90,4 @@ python .\tests\verify_dialog_audio.py --work-dir .\obj\verify\dialog-audio
 
 The probe reads actual secondary-buffer volume through GetVolume and checks the editor panel animation phases. Title exit confirmation uses the same native animation adapter; YES requests the normal window-close path immediately, without a close sound or contraction.
 
-Repeated palette selection cycles native damage types (0/1, 2/3/4, 7/8, 10/11, 16/17); the existing renderer and collision code retain their durability.
+The title version draw call at `0x405dea` displays `Version 1.30 remaster` with the original font. The original EXE and HUD version strings remain 1.30. Repeated palette selection cycles native damage types (0/1, 2/3/4, 7/8, 10/11, 16/17); the existing renderer and collision code retain their durability.

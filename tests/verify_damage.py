@@ -1,4 +1,4 @@
-"""Check native damage variants on an unshown desktop."""
+"""Check native damage variants and title on an unshown desktop."""
 import argparse
 import json
 from pathlib import Path
@@ -27,7 +27,8 @@ def exercise(process, hwnd, folder):
             time.sleep(.01)
         assert u32(process, 0x421308) == value
 
-    capture_surface(process, folder / 'title.png')
+    assert read(process, 0x41b2c8, 4) == read(process, 0x41b3e4, 4) == b'1.30'
+    capture_surface(process, folder / 'title-remaster.png')
     click(320, 344)
     state(0x200)
     click(588, 48)
@@ -86,7 +87,7 @@ def exercise(process, hwnd, folder):
     time.sleep(.2)
     return {'all_damage_cycles': True, 'held_click_single_step': True,
             'selection_remembered': True, 'save_load_native_trial_types': True,
-            'original_version': '1.30'}
+            'original_version': '1.30', 'title': '1.30 remaster'}
 
 
 if __name__ == '__main__':

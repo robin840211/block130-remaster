@@ -569,6 +569,12 @@ static int close_original_menu(void)
     return 1;
 }
 
+static void __cdecl draw_title_version(int x,int y,const char *value,int style)
+{
+    (void)x; (void)value;
+    centered(320,y,"Version 1.30 remaster",style);
+}
+
 static void __cdecl draw_title(void)
 {
     int down=GI(0x004290d0)!=0, pressed=down && !title_was_down;
@@ -771,6 +777,7 @@ BOOL editor_install(const char *directory)
     CreateDirectoryA(custom_directory,NULL);
     if (!hook_call(0x0040900a,0x00407fa0,(uintptr_t)frame)) return FALSE;
     if (!hook_call(0x00408431,0x00405a60,(uintptr_t)draw_title)) return FALSE;
+    if (!hook_call(0x00405dea,0x004026c0,(uintptr_t)draw_title_version)) return FALSE;
     if (!hook_call(0x00408266,0x004050a0,(uintptr_t)trial_clear)) return FALSE;
     if (!hook_call(0x00405516,0x004026c0,(uintptr_t)result_prompt)) return FALSE;
     if (!hook_call(0x00405a49,0x004026c0,(uintptr_t)result_prompt)) return FALSE;

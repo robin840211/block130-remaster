@@ -1,4 +1,4 @@
-"""Check immediate trial actions and exit on an isolated desktop."""
+"""Check immediate trial actions and displayed version on an isolated desktop."""
 import argparse
 import ctypes as C
 from ctypes import wintypes as W
@@ -32,7 +32,8 @@ def exercise(process, hwnd, folder):
         end=time.monotonic()+timeout
         while u32(process,0x421308)!=value and time.monotonic()<end: time.sleep(.005)
         assert u32(process,0x421308)==value
-    capture_surface(process,folder/'title.png')
+    assert read(process,0x41b2c8,4)==read(process,0x41b3e4,4)==b'1.30'
+    capture_surface(process,folder/'title-remaster.png')
     mouse.click(320,344);time.sleep(.2);state(0x200)
     mouse.click(532,48);mouse.click(32,24)
     saved=snapshot()
@@ -47,7 +48,7 @@ def exercise(process, hwnd, folder):
     capture_surface(process,folder/'retry-native-close.png')
     key();assert u32(process,0x421308)==2
     state(1);assert u32(process,0x4b8da8)==1
-    capture_surface(process,folder/'trial.png')
+    capture_surface(process,folder/'trial-remaster.png')
     key();time.sleep(.8);before=sounds();mouse.move(320,312)
     checked(post(hwnd,0x201,1,(312<<16)|320));start=time.monotonic();state(0x200,.25)
     back_delay=time.monotonic()-start
@@ -55,7 +56,7 @@ def exercise(process, hwnd, folder):
     after=sounds();assert after[14]==before[14]+1 and after[13]==before[13]
     assert snapshot()==saved
     key();state(0x40);time.sleep(.3)
-    return {'retry_seconds':retry_delay,'back_seconds':back_delay,'change_sound_only':True,'persistent_restored':True}
+    return {'retry_seconds':retry_delay,'back_seconds':back_delay,'change_sound_only':True,'persistent_restored':True,'version':'1.30 remaster'}
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser();parser.add_argument('--source',type=Path,default=ROOT/'bin');parser.add_argument('--work-dir',type=Path,default=ROOT/'obj'/'verify'/'actions')

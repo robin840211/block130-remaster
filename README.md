@@ -1,4 +1,4 @@
-# BLOCK
+# BLOCK 1.30 remaster
 
 Open `bin\block130.exe`.
 
