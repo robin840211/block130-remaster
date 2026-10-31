@@ -64,9 +64,20 @@ def build(source, output):
     shutil.copyfile(ROOT / 'config' / 'ddraw.ini', output / 'ddraw.ini')
     (output / 'LICENSE.cnc-ddraw.txt').write_text(license_text, encoding='utf-8')
     shutil.copyfile(ROOT / 'LICENSES' / 'cnc-ddraw-bundled-notices.txt', output / 'LICENSE.cnc-ddraw-notices.txt')
-    if (source / 'wave').is_dir():
-        shutil.copytree(source / 'wave', output / 'wave', dirs_exist_ok=True)
-    for filename in ('block130.sys', 'block130.dat'):
+    sound_packs = {}
+    for name in ('original', 'arcade'):
+        folder = ROOT / 'assets' / 'wave' / name
+        target = output / 'wave' / name
+        if target.exists():
+            shutil.rmtree(target)
+        target.mkdir(parents=True)
+        sound_packs[name] = {}
+        if folder.is_dir():
+            for wave in sorted(folder.iterdir()):
+                if wave.is_file() and wave.suffix.lower() == '.wav':
+                    shutil.copyfile(wave, target / wave.name)
+                    sound_packs[name][wave.name] = digest(wave.read_bytes())
+    for filename in ('block130.sys', 'block130.dat', 'block130-modern.ini'):
         if (source / filename).exists() and not (output / filename).exists():
             shutil.copyfile(source / filename, output / filename)
     manifest = {
@@ -76,6 +87,7 @@ def build(source, output):
         'compat_sha256': digest(shim.read_bytes()),
         'compat_build': build_info,
         'renderer_release': RELEASE,
+        'sound_packs': sound_packs,
         'edits': [{'offset': hex(o), 'before': b.hex(), 'after': a.hex(), 'purpose': p}
                   for o, b, a, p in EDITS],
     }

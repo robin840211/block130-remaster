@@ -1,0 +1,212 @@
+{
+  "source_page": "http://www.anan1.webnow.biz/AUTO/goodgame8.htm",
+  "original_url": "http://download.loxa.com.tw/Egame/block130.exe",
+  "working_archive_url": "https://web.archive.org/web/20021223030306id_/http://download.loxa.com.tw:80/Egame/block130.exe",
+  "source_size": 886763,
+  "source_sha256": "f2fdc39038dd5c7c5d914e86f5789b095395687af0ca71868b048dba54cfedb5",
+  "wav_count": 20,
+  "files": [
+    {
+      "name": "BALL.WAV",
+      "size": 16572,
+      "sha256": "81728d8237dcb05838fb36627d2a59e14fa2216fcc0470ea35576c4005987550",
+      "channels": 1,
+      "sample_rate": 22050,
+      "bits": 8,
+      "seconds": 0.75,
+      "installed_name": "arcade/ball.wav"
+    },
+    {
+      "name": "BGM.WAV",
+      "size": 78166,
+      "sha256": "96b5e577aad7d6192f3cccfe21f564bed4eb3849fe8194b6663ab59ebf4c1c62",
+      "channels": 1,
+      "sample_rate": 22050,
+      "bits": 8,
+      "seconds": 3.543,
+      "installed_name": "arcade/bgm.wav"
+    },
+    {
+      "name": "BIG.WAV",
+      "size": 16926,
+      "sha256": "d01e57aa8ffb5fe1c8914885a8ce49d9aa2d59db095ece5a7bea032d0b30be45",
+      "channels": 1,
+      "sample_rate": 22050,
+      "bits": 8,
+      "seconds": 0.766,
+      "installed_name": "arcade/big.wav"
+    },
+    {
+      "name": "BLOCK.WAV",
+      "size": 11478,
+      "sha256": "227c2381b8921c8dc82fd0c659659715936de169d5e69f590f51ff1949639ae6",
+      "channels": 1,
+      "sample_rate": 22050,
+      "bits": 8,
+      "seconds": 0.519,
+      "installed_name": "arcade/block.wav"
+    },
+    {
+      "name": "BLOCK2.WAV",
+      "size": 14532,
+      "sha256": "e138b023bc234a2c3039dd40bcd3e9ae08c05dcafd99c294ab266a7e9ee39221",
+      "channels": 1,
+      "sample_rate": 22050,
+      "bits": 8,
+      "seconds": 0.653,
+      "installed_name": "arcade/block2.wav"
+    },
+    {
+      "name": "CHANGE.WAV",
+      "size": 19282,
+      "sha256": "069bb8115bee69e5bfee040f4f7cb8b8d5430cba493d18a57436dcb9ccec0d2e",
+      "channels": 1,
+      "sample_rate": 22050,
+      "bits": 8,
+      "seconds": 0.868,
+      "installed_name": "arcade/change.wav"
+    },
+    {
+      "name": "CLEAR.WAV",
+      "size": 15220,
+      "sha256": "4646970714cf8358617a5f4c99db05cf708b484e634df8ae1d26b8d99dd0c954",
+      "channels": 1,
+      "sample_rate": 22050,
+      "bits": 8,
+      "seconds": 0.688,
+      "installed_name": "arcade/clear.wav"
+    },
+    {
+      "name": "CLOSE.WAV",
+      "size": 4816,
+      "sha256": "1533ec4e23ab3daa8f9061040eeeceb982c383b5a918fe7de28ae95c88cf6cf6",
+      "channels": 1,
+      "sample_rate": 22050,
+      "bits": 8,
+      "seconds": 0.212,
+      "installed_name": "arcade/close.wav"
+    },
+    {
+      "name": "ENDING.WAV",
+      "size": 335930,
+      "sha256": "0ec952d1fc3ad8350a3718b2dd1a42923b4eb366c15be620bbb0e7cef29f1bfe",
+      "channels": 1,
+      "sample_rate": 22050,
+      "bits": 8,
+      "seconds": 15.233,
+      "installed_name": "arcade/ending.wav"
+    },
+    {
+      "name": "ERROR.WAV",
+      "size": 3678,
+      "sha256": "9cd3024cccdafcb925064f61af5f2d776722c5aa64afd9afd905e2875bf96d9c",
+      "channels": 1,
+      "sample_rate": 22050,
+      "bits": 8,
+      "seconds": 0.161,
+      "installed_name": "arcade/error.wav"
+    },
+    {
+      "name": "GAMEOVER.WAV",
+      "size": 36420,
+      "sha256": "14cfb07587e97d6986153bd07c33c5c7b79eafa290b88cf4e618ecb7371b6c01",
+      "channels": 1,
+      "sample_rate": 22050,
+      "bits": 8,
+      "seconds": 1.646,
+      "installed_name": "arcade/gameover.wav"
+    },
+    {
+      "name": "ITEM.WAV",
+      "size": 13268,
+      "sha256": "a38ecbc7b3047a456768aa3cf0bad09cbfba2f79ad394cecab32d4de5149b486",
+      "channels": 1,
+      "sample_rate": 22050,
+      "bits": 8,
+      "seconds": 0.6,
+      "installed_name": "arcade/item.wav"
+    },
+    {
+      "name": "MUGEN.WAV",
+      "size": 18922,
+      "sha256": "dc7c75717390a3e13c099df5ed6847ee6fac41e6112b717303bce3d4a38879dc",
+      "channels": 1,
+      "sample_rate": 22050,
+      "bits": 8,
+      "seconds": 0.852,
+      "installed_name": "arcade/mugen.wav"
+    },
+    {
+      "name": "NAMEENTR.WAV",
+      "size": 165612,
+      "sha256": "dc469d8ea266ec29d446663303f02f86a9b54c433960a48a808738abfedb55dc",
+      "channels": 1,
+      "sample_rate": 22050,
+      "bits": 8,
+      "seconds": 7.509,
+      "installed_name": "arcade/nameentry.wav"
+    },
+    {
+      "name": "OPEN.WAV",
+      "size": 5892,
+      "sha256": "257738e9f230d5b217d93e3e933cacf7a1ad64dc8682162f03fc4bde8de38ba8",
+      "channels": 1,
+      "sample_rate": 22050,
+      "bits": 8,
+      "seconds": 0.261,
+      "installed_name": "arcade/open.wav"
+    },
+    {
+      "name": "PAD.WAV",
+      "size": 4596,
+      "sha256": "0d13a82361f839f0bdaacdfc9e4464b3111a9a6a5492b653355798b0ffd993c9",
+      "channels": 1,
+      "sample_rate": 22050,
+      "bits": 8,
+      "seconds": 0.206,
+      "installed_name": "arcade/pad.wav"
+    },
+    {
+      "name": "RANKING.WAV",
+      "size": 150746,
+      "sha256": "1a8364deb3ce416b7fd0ea7147b0e9a0ae36fdd532a05f028fb55e0768aa5663",
+      "channels": 1,
+      "sample_rate": 22050,
+      "bits": 8,
+      "seconds": 6.83,
+      "installed_name": "arcade/ranking.wav"
+    },
+    {
+      "name": "REVERSE.WAV",
+      "size": 22098,
+      "sha256": "576e9eeed49b8ef2144e16452c4ba85e0a245cd8cc3038fee3149f2cc243a323",
+      "channels": 1,
+      "sample_rate": 22050,
+      "bits": 8,
+      "seconds": 0.996,
+      "installed_name": "arcade/reverse.wav"
+    },
+    {
+      "name": "SMALL.WAV",
+      "size": 8070,
+      "sha256": "d0b7b35337a062970eba28b9b7a2d3d7eab2ce5f0d202c30bafbb244577d3c8a",
+      "channels": 1,
+      "sample_rate": 11025,
+      "bits": 8,
+      "seconds": 0.728,
+      "installed_name": "arcade/small.wav"
+    },
+    {
+      "name": "TITLE.WAV",
+      "size": 50740,
+      "sha256": "a9a070d19223c7f62802ef12c5b90dd3c3ac1e89c3b30cce7a96d17e8268c2a7",
+      "channels": 1,
+      "sample_rate": 22050,
+      "bits": 8,
+      "seconds": 2.295,
+      "installed_name": "arcade/title.wav"
+    }
+  ],
+  "source_readme_date": "2000/07/06",
+  "installed_path": "assets/wave/arcade"
+}

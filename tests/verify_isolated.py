@@ -91,7 +91,7 @@ def capture_surface(process, output, pointer=0x4BAF34):
             'palette_color_count': len(set(colors[i:i + 3] for i in range(0, 1024, 4)))}
 
 
-def run(renderer, seconds, play=False, source=None, work_dir=None):
+def run(renderer, seconds, play=False, source=None, work_dir=None, scenario=None):
     source = (source or ROOT / 'bin').resolve()
     expected = patch_executable((ROOT / 'original' / 'block130.exe').read_bytes())
     if (source / 'block130.exe').read_bytes() != expected:
@@ -124,7 +124,7 @@ def run(renderer, seconds, play=False, source=None, work_dir=None):
     info = PROCESSINFO()
     original_desktop = thread_desktop(K.GetCurrentThreadId())
     hwnd = 0
-    report = {'renderer_requested': renderer, 'desktop': name, 'audio_assets': False,
+    report = {'renderer_requested': renderer, 'desktop': name, 'audio_assets': (folder / 'wave').is_dir(),
               'before': before, 'samples': [], 'source': str(source), 'hashes': hashes,
               'test_config_sha256': hashlib.sha256(config.encode('utf-8')).hexdigest(),
               'probe_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
@@ -159,6 +159,8 @@ def run(renderer, seconds, play=False, source=None, work_dir=None):
         report['client_size'] = [rect.right, rect.bottom]
         report['surface'] = capture_surface(info.process, folder / 'title.png')
         report['atlas'] = capture_surface(info.process, folder / 'atlas.png', 0x4BAF3C)
+        if scenario:
+            report['scenario'] = scenario(info.process, hwnd, folder)
         if play:
             from isolated_input import Mouse
             mouse = Mouse(info.process, hwnd)

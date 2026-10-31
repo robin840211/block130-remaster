@@ -20,4 +20,11 @@ The game opens in a 960×720 window. Drag a window edge to resize it.
 
 TIME TRIAL MODE contains 50 stages and ranks your total completion time. Complete all stages to unlock stage selection in FREE MODE.
 
-OPTIONS provides volume adjustment, record reset, and fragment effects.
+OPTIONS provides volume adjustment, record reset, fragment effects, and sound pack selection.
+
+Click **SOUND PACK** to switch between **ORIGINAL** and **ARCADE**. The selection takes effect immediately and plays the title sound. The game saves your choice and starts with ORIGINAL on its first launch.
+
+| Sound pack | Sound directory |
+| --- | --- |
+| ORIGINAL | `bin\wave\original` |
+| ARCADE (rooster version) | `bin\wave\arcade` |

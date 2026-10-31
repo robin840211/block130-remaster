@@ -2,7 +2,9 @@
 
 `compat.c` builds the 32-bit `B130D.dll`. It forwards DirectDraw creation to the pinned cnc-ddraw `B130R.dll` and replaces Block 1.30's bitmap uploader with an indexed surface copy. The uploader reads back the effective palette and translates source colors changed by reserved palette entries to their nearest opaque color. This maps the bitmap's dark index 255 to black index 0 while the framebuffer's index 255 remains white. Source color key 71 and unaffected indices are preserved.
 
-The renderer stores and composites the original 640×480 indexed surfaces in memory, then presents through GDI at the configured window size. `ddraw.ini` uses 960×720, nearest-neighbor scaling, 60 Hz flip emulation, and windowed presentation. The game keeps its original rules, assets, sound, and save format.
+The renderer stores and composites the original 640×480 indexed surfaces in memory, then presents through GDI at the configured window size. `ddraw.ini` uses 960×720, nearest-neighbor scaling, 60 Hz flip emulation, and windowed presentation. The game keeps its original rules, graphics, sound engine, and save format.
+
+OPTIONS includes a SOUND PACK row with two choices: ORIGINAL and ARCADE. Clicking it reloads the selected pack immediately and plays its title sound. Selection is stored in the executable-adjacent `block130-modern.ini`, section `Audio`, key `SoundPack`; the initial value is `original`. Files load from `wave/original` or `wave/arcade` relative to the executable. Missing sounds follow the original loader's silent empty-slot behavior.
 
 ## Build
 
@@ -13,7 +15,7 @@ From the repository root, with Python and Visual Studio 2022 C++ tools, and the 
 python .\tools\build_patch.py
 ```
 
-The package is written to `bin/`. Rebuilding updates the program files in place and keeps an existing `block130.dat`, `block130.sys` and settings. The patch builder verifies the original EXE and the pinned renderer SHA-256. `patch-manifest.json` records the resulting hashes and byte edits.
+The package is written to `bin/`. Rebuilding updates the program files in place and keeps an existing `block130.dat`, `block130.sys` and settings. The patch builder verifies the original EXE and the pinned renderer SHA-256. The sound packs come from `assets/wave/original` and `assets/wave/arcade`, which are kept locally and are not part of the repository; `assets/arcade-wave-sources.json` records the source and hash of every arcade recording. The builder also keeps `block130-modern.ini` with the other settings. `patch-manifest.json` records the resulting hashes and byte edits.
 
 | File offset | Change |
 | --- | --- |
@@ -22,6 +24,8 @@ The package is written to `bin/`. Rebuilding updates the program files in place 
 | `0x906c` | Handle activation restoration after the sprite surface exists |
 
 At runtime the shim redirects the loader at VA `0x402420` to `upload_bitmap`, using the original cdecl signature. The binary has a fixed image base of `0x400000`. Resource dimensions and format, the loader bytes, Lock results and destination pitch are checked before copying.
+
+The OPTIONS routine at `0x40a5c0` is replaced with C code that reuses the original dialog animation, bitmap font, renderer-adjusted cursor, and child dialogs. Its rows are 4/6/8/10/12, with the new selector at row 10. Twenty verified startup calls to the original stdcall sound loader at `0x40db50` are redirected to the pack path adapter. The original loader itself remains intact. Switching frees the twenty slots through `0x40ddd0`, reloads them, and restores the original per-slot attenuation through `0x40e3b0`; the primary-buffer volume controlled by ADJUST VOLUME remains unchanged.
 
 cnc-ddraw: [v7.1.0.0 source](https://github.com/FunkyFr3sh/cnc-ddraw/tree/v7.1.0.0), [MIT license](https://github.com/FunkyFr3sh/cnc-ddraw/blob/v7.1.0.0/LICENSE). The build downloads its release DLL and includes its license.
 
@@ -34,3 +38,11 @@ python .\tests\verify_isolated.py --seconds 8 --play
 The probe defaults to `bin`; `--source` selects another build and `--work-dir` selects its separate test directory. It creates an unshown Win32 desktop, launches a verified patched copy with silent assets, captures the indexed surfaces, reads the original frame-history counter, and exits through ESC. `--play` supplies process-local cursor coordinates and window messages to enter the first stage and follow a ball. The resulting JSON and PNGs default to `obj/verify/gdi-v3/`; JSON includes executable, DLL, configuration and probe hashes. Python needs Pillow for image output.
 
 This measures the game loop and indexed frame contents. Foreground mouse scaling, audio output and GPU presentation require their respective runtime checks.
+
+To verify the sound selector on an unshown desktop:
+
+```powershell
+python .\tests\verify_sound_packs.py --work-dir .\obj\verify\sound-packs
+```
+
+The probe creates silent PCM copies with the WAV files' original formats and lengths. It checks loaded buffer paths and slot counts, repeated switching and held-click behavior, persistence across process restarts, the volume dialog, gameplay, and empty-pack behavior. Its working directory must be new. The report distinguishes these checks from audible-output verification.
