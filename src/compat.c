@@ -42,6 +42,30 @@ static int __cdecl upload_bitmap(LPCSTR name, int width, int height)
     if (!palette || !surface) return 0;
     HRESULT result = IDirectDrawPalette_SetEntries(palette, 0, 0, count, entries);
     if (FAILED(result)) return 0;
+    PALETTEENTRY actual[256];
+    result = IDirectDrawPalette_GetEntries(palette, 0, 0, count, actual);
+    if (FAILED(result)) return 0;
+    BYTE translation[256];
+    for (DWORD i = 0; i < 256; ++i) translation[i] = (BYTE)i;
+    for (DWORD i = 0; i < count; ++i) {
+        /* Preserve the source color key and colors unaffected by reserved entries. */
+        if (i == 71 || (entries[i].peRed == actual[i].peRed &&
+                        entries[i].peGreen == actual[i].peGreen &&
+                        entries[i].peBlue == actual[i].peBlue))
+            continue;
+        DWORD best_distance = MAXDWORD;
+        for (DWORD j = 0; j < count; ++j) {
+            if (j == 71) continue;
+            int red = (int)entries[i].peRed - actual[j].peRed;
+            int green = (int)entries[i].peGreen - actual[j].peGreen;
+            int blue = (int)entries[i].peBlue - actual[j].peBlue;
+            DWORD distance = (DWORD)(red * red + green * green + blue * blue);
+            if (distance < best_distance) {
+                best_distance = distance;
+                translation[i] = (BYTE)j;
+            }
+        }
+    }
     DDSURFACEDESC description = {0};
     description.dwSize = sizeof(description);
     result = IDirectDrawSurface_Lock(surface, NULL, &description,
@@ -53,9 +77,12 @@ static int __cdecl upload_bitmap(LPCSTR name, int width, int height)
         return 0;
     }
     const BYTE *pixels = (const BYTE *)header + offset;
-    for (int row = 0; row < height; ++row)
-        memcpy((BYTE *)description.lpSurface + row * description.lPitch,
-               pixels + (height - 1 - row) * stride, width);
+    for (int row = 0; row < height; ++row) {
+        BYTE *destination = (BYTE *)description.lpSurface + row * description.lPitch;
+        const BYTE *source = pixels + (height - 1 - row) * stride;
+        for (int column = 0; column < width; ++column)
+            destination[column] = translation[source[column]];
+    }
     result = IDirectDrawSurface_Unlock(surface, NULL);
     if (FAILED(result)) return 0;
     DDCOLORKEY key = {71, 71};
