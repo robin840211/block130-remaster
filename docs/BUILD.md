@@ -25,7 +25,7 @@ The package is written to `bin/`. Rebuilding updates the program files in place 
 
 At runtime the shim redirects the loader at VA `0x402420` to `upload_bitmap`, using the original cdecl signature. The binary has a fixed image base of `0x400000`. Resource dimensions and format, the loader bytes, Lock results and destination pitch are checked before copying.
 
-The OPTIONS routine at `0x40a5c0` is replaced with C code that reuses the original dialog animation, bitmap font, renderer-adjusted cursor, and child dialogs. Its enlarged panel uses rows 4/6/8/10/16 for the three original child dialogs, sound pack, and close. The title wrapper at CALL `0x408431` retains the original logo and footer, replaces the three menu rows with four, and routes LEVEL EDITOR directly to the editor. Twenty verified startup calls to the original stdcall sound loader at `0x40db50` are redirected to the pack path adapter. The original loader itself remains intact. Switching frees the twenty slots through `0x40ddd0`, reloads them, and restores the original per-slot attenuation through `0x40e3b0`; the primary-buffer volume controlled by ADJUST VOLUME remains unchanged.
+The OPTIONS routine at `0x40a5c0` is replaced with C code that reuses the original dialog animation, bitmap font, renderer-adjusted cursor, and child dialogs. Its panel uses rows 3/5/7/9/12 for the three original child dialogs, sound pack, and close. The title wrapper at CALL `0x408431` retains the original logo and footer, replaces the three menu rows with four, and routes LEVEL EDITOR directly to the editor. Twenty verified startup calls to the original stdcall sound loader at `0x40db50` are redirected to the pack path adapter. The original loader itself remains intact. Switching frees the twenty slots through `0x40ddd0`, reloads them, and restores the original per-slot attenuation through `0x40e3b0`; the primary-buffer volume controlled by ADJUST VOLUME remains unchanged.
 
 cnc-ddraw: [v7.1.0.0 source](https://github.com/FunkyFr3sh/cnc-ddraw/tree/v7.1.0.0), [MIT license](https://github.com/FunkyFr3sh/cnc-ddraw/blob/v7.1.0.0/LICENSE). The build downloads its release DLL and includes its license.
 
@@ -35,7 +35,7 @@ cnc-ddraw: [v7.1.0.0 source](https://github.com/FunkyFr3sh/cnc-ddraw/tree/v7.1.0
 python .\tests\verify_isolated.py --seconds 8 --play
 ```
 
-The probe defaults to `bin`; `--source` selects another build and `--work-dir` selects its separate test directory. It creates an unshown Win32 desktop, launches a verified patched copy with silent assets, captures the indexed surfaces, reads the original frame-history counter, and exits through ESC from the title. `--play` supplies process-local cursor coordinates and window messages to enter the first stage and follow a ball, then returns through END GAME. The resulting JSON and PNGs default to `obj/verify/gdi-v3/`; JSON includes executable, DLL, configuration and probe hashes. Python needs Pillow for image output.
+The probe defaults to `bin`; `--source` selects another build and `--work-dir` selects its separate test directory. It creates an unshown Win32 desktop, launches a verified patched copy with silent assets, captures the indexed surfaces, reads the original frame-history counter, and exits through the title ESC confirmation. `--play` supplies process-local cursor coordinates and window messages to enter the first stage and follow a ball, then returns through END GAME. The resulting JSON and PNGs default to `obj/verify/gdi-v3/`; JSON includes executable, DLL, configuration and probe hashes. Python needs Pillow for image output.
 
 This measures the game loop and indexed frame contents. Foreground mouse scaling, audio output and GPU presentation require their respective runtime checks.
 
@@ -49,7 +49,7 @@ The probe creates silent PCM copies with the WAV files' original formats and len
 
 ## Level editor
 
-`editor.c` owns the editor UI, executable-relative `custom` directory, filename selection, and playtest lifecycle. The canvas uses the original 15×26 grid, 32×16 cells, and bitmap atlas. Mouse input is scoped to the editor through a chained WndProc. ESC opens the trial pause menu, returns through original dialogs and screens, and exits only from the bare title. Right-click cancels menus while gameplay retains right-click launch and the editor retains right-click erase. Ranking and name entry use ESC for back navigation. Editor controls stay visible; errors and successful saves use modal notices.
+`editor.c` owns the editor UI, executable-relative `custom` directory, filename selection, and playtest lifecycle. The canvas uses the original 15×26 grid, 32×16 cells, and bitmap atlas. Mouse input is scoped to the editor through a chained WndProc. ESC opens the trial pause menu, returns through original dialogs and screens, and opens an exit confirmation from the bare title. Right-click cancels menus while gameplay retains right-click launch and the editor retains right-click erase. Ranking and name entry use ESC for back navigation. Editor controls stay visible; errors and successful saves use modal notices.
 
 The frame CALL at `0x40900a` dispatches editor rendering or the original `0x407fa0` frame. Playtest calls `0x4012d0` for runtime initialization and replaces all 390 block records, including fragments, adjacency masks and breakable count. Draw CALLs at `0x4081a6`, `0x40821d`, `0x408261`, and `0x4082b1` retain original gameplay rendering and append the trial hint. Trials enter state 2 for the original READY/GO sequence and retain state 4/8 for result animation, audio, and the original phase-nonzero click acknowledgment. The clear wrapper at `0x408266` temporarily sets the stage timer to INT_MAX so the original ranking scan skips insertion, then restores time/place. Four text call hooks replace result prompts and suppress record-only labels during trials. A custom pause menu freezes the original frame and offers retry, editor return, and cancel; retry restores the persistent snapshot before restarting. Rank tables, stage times/places, total elapsed/rank, unlock, stage and mode are restored on trial return or window close.
 
@@ -75,3 +75,17 @@ python .\tests\verify_navigation.py --work-dir .\obj\verify\navigation
 ```
 
 The input probe replaces both GetCursorPos and SetCursorPos in the test process, keeping native READY/paddle/pause cursor positioning inside the private test coordinates.
+
+## Shared dialog audio controls
+
+`audio_controls.h` shares the native atlas slider and BGM/SE switches between ADJUST VOLUME and both pause flows. Audio settings use `BGM` and `SE` in the existing Audio ini section, defaulting to 1. Slots 5 and 15–18 form BGM; the remaining slots form SE. Secondary-buffer attenuation is remembered through the original volume hook and applied after loading; muting uses -10000 without changing master volume or playback position.
+
+Editor notice, browser, and pause panels use private copies of the original 56-byte dialog record. A synchronous adapter saves the native slot, invokes the original reset/draw/open/close helpers, retains the updated local state, and restores the slot. Actions run after the closing animation completes. The FREE MODE pause retains its stage preview with controls alongside it.
+
+To verify audio switches, native overlay animations, and shared pause controls with silent PCM fixtures:
+
+```powershell
+python .\tests\verify_dialog_audio.py --work-dir .\obj\verify\dialog-audio
+```
+
+The probe reads actual secondary-buffer volume through GetVolume and checks the editor panel animation phases. Title exit confirmation uses the same native animation adapter; YES requests the normal window-close path after contraction.

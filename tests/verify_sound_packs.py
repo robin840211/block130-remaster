@@ -89,11 +89,11 @@ def exercise(process, hwnd, folder):
     # This point overlaps the parent pack row while the child owns input.
     mouse.click(320, 248)
     buffers(process, 'arcade', 20)
-    mouse.click(400, 376)
+    mouse.click(400, 312)
     time.sleep(1.5)
     assert u32(process, 0x4B8D70) == 1, 'Volume dialog did not close'
     result['volume_and_modal_input'] = True
-    mouse.click(320, 344)
+    mouse.click(320, 296)
     time.sleep(1.5)
     assert u32(process, 0x4B8D38) == 1, 'OPTIONS did not close'
     result['close'] = True
@@ -105,7 +105,7 @@ def persisted(process, hwnd, folder):
     mouse = Mouse(process, hwnd)
     open_options(process, mouse)
     capture_surface(process, folder / 'options-persisted.png')
-    mouse.click(320, 344)
+    mouse.click(320, 296)
     time.sleep(1.5)
     assert u32(process, 0x4B8D38) == 1
     return result
@@ -119,7 +119,7 @@ def missing(process, hwnd, folder):
     time.sleep(0.2)
     buffers(process, 'arcade', 0)
     capture_surface(process, folder / 'options-without-audio.png')
-    mouse.click(320, 344)
+    mouse.click(320, 296)
     time.sleep(1.5)
     assert u32(process, 0x4B8D38) == 1
     return {'both_packs_absent': True, 'options_remains_usable': True}

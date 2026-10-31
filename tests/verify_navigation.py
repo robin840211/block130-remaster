@@ -109,7 +109,7 @@ def exercise(process, hwnd, folder):
     wait_value(0x4b8da8, 1)
     key()
     opened(0x4b8da8)
-    click(250, 248)  # Original END GAME item.
+    click(320, 312)  # END GAME item.
     wait_value(0x421308, 0x40)
     result['gameplay_esc_pause_cancel_and_right_no_launch'] = True
     return result

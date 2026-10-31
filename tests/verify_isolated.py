@@ -194,13 +194,20 @@ def run(renderer, seconds, play=False, source=None, work_dir=None, scenario=None
             checked(post(hwnd, 0x100, 0x20, 0))
             checked(post(hwnd, 0x101, 0x20, 0))
             time.sleep(1)
-            mouse.click(250, 248)
+            mouse.click(320, 312)
             deadline = time.monotonic() + 3
             while u32(info.process, 0x421308) != 0x40 and time.monotonic() < deadline:
                 time.sleep(0.05)
             assert u32(info.process, 0x421308) == 0x40, 'END GAME did not return to title'
             time.sleep(0.3)
         checked(post(hwnd, 0x100, 0x1B, 0))
+        checked(post(hwnd, 0x101, 0x1B, 0))
+        time.sleep(0.8)
+        assert wait(info.process, 0) == 258, 'Title ESC skipped exit confirmation'
+        from isolated_input import Mouse
+        exit_mouse = Mouse(info.process, hwnd)
+        exit_mouse.click(320, 232)
+        report['exit_confirmation'] = True
         report['esc_exit'] = wait(info.process, 5000) == 0
         if not report['esc_exit']:
             raise RuntimeError('ESC did not exit within five seconds')

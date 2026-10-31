@@ -49,7 +49,7 @@ def exercise(process, hwnd, folder):
             checked(post(hwnd, 0x100, value, 0x40000001))
             time.sleep(0.05)
         checked(post(hwnd, 0x101, value, 0))
-        time.sleep(0.2)
+        time.sleep(0.7)
 
     def wait_state(expected, timeout=2):
         deadline = time.monotonic() + timeout
@@ -65,7 +65,7 @@ def exercise(process, hwnd, folder):
 
     def click(x, y, right=False):
         mouse.click(x, y, right=right)
-        time.sleep(0.1)
+        time.sleep(0.7)
 
     def name(value):
         click(120, 448)
@@ -180,7 +180,7 @@ def exercise(process, hwnd, folder):
     time.sleep(0.2)
     paddle_before = u32(process, 0x49d288)
     key(0x1b)
-    click(400, 296)  # CANCEL after moving the cursor away from the paddle.
+    click(400, 360)  # CANCEL after moving the cursor away from the paddle.
     assert u32(process, 0x49d288) == paddle_before
     mouse.click(250, 440, right=True)
     time.sleep(0.3)
@@ -200,7 +200,7 @@ def exercise(process, hwnd, folder):
     key(0x1B)
     assert u32(process, 0x421308) == original_state
     capture('pause-try-again')
-    click(320, 200)
+    click(320, 280)
     state(2)
     wait_state(1, 12)
     check_trial_persistent(before)
@@ -211,7 +211,7 @@ def exercise(process, hwnd, folder):
     key(0x1B)
     assert u32(process, 0x421308) == original_state
     capture('pause-back-to-editor')
-    click(320, 248)
+    click(320, 312)
     state(0x200)
     assert snapshot() == before
     click(568, 320)

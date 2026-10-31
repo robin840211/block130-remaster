@@ -5,7 +5,9 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <math.h>
 #include "editor.h"
+#include "audio_controls.h"
 
 static HMODULE module;
 static HMODULE renderer;
@@ -17,7 +19,12 @@ typedef int (WINAPI *SoundLoad)(unsigned int, LPCSTR);
 typedef void (WINAPI *SoundFree)(unsigned int);
 typedef int (WINAPI *SoundControl)(unsigned int, int);
 typedef int (WINAPI *SoundStop)(unsigned int);
+typedef int (WINAPI *MasterVolume)(int);
+typedef HRESULT (WINAPI *BufferVolume)(void *, LONG);
+typedef BOOL (WINAPI *CursorPosition)(LPPOINT);
+typedef BOOL (WINAPI *CursorRestore)(int, int);
 typedef void (__cdecl *DialogDraw)(int);
+typedef void (__cdecl *GameDraw)(void);
 typedef int (__cdecl *DialogAnimate)(int);
 typedef void (__cdecl *TextDraw)(int, int, const char *, int);
 typedef int (__cdecl *TextWidth)(const char *);
@@ -43,6 +50,45 @@ static char game_directory[MAX_PATH];
 static char settings_path[MAX_PATH];
 static int selected_pack;
 static int previous_down;
+static int category_enabled[2] = {1, 1};
+static int slot_volumes[20];
+static int volume_previous_down;
+static int pause_previous_down;
+static int freepause_previous_down;
+static GameDraw original_freepause;
+
+static int sound_category(unsigned int slot)
+{
+    return slot == 5 || (slot >= 15 && slot <= 18) ? 0 : 1;
+}
+
+static int apply_slot_volume(unsigned int slot, int volume)
+{
+    unsigned int count = *(unsigned int *)0x004bba74;
+    BYTE *table = *(BYTE **)0x004bba70;
+    if (slot >= count || !table) return 0;
+    void *buffer = *(void **)(table + slot * 44);
+    if (!buffer) return 0;
+    if (slot < 20 && !category_enabled[sound_category(slot)]) volume = -10000;
+    BufferVolume set_volume = *(BufferVolume *)(*(BYTE **)buffer + 0x3c);
+    set_volume(buffer, volume);
+    return 1;
+}
+
+static int WINAPI set_slot_volume(unsigned int slot, int volume)
+{
+    if (slot < 20) slot_volumes[slot] = volume;
+    return apply_slot_volume(slot, volume);
+}
+
+static void toggle_category(int category)
+{
+    category_enabled[category] = !category_enabled[category];
+    for (unsigned int slot = 0; slot < 20; ++slot)
+        if (sound_category(slot) == category) apply_slot_volume(slot, slot_volumes[slot]);
+    WritePrivateProfileStringA("Audio", category ? "SE" : "BGM",
+        category_enabled[category] ? "1" : "0", settings_path);
+}
 
 static BOOL initialize_sound_pack(void)
 {
@@ -57,6 +103,9 @@ static BOOL initialize_sound_pack(void)
     GetPrivateProfileStringA("Audio", "SoundPack", "original", selection,
                              sizeof(selection), settings_path);
     selected_pack = _stricmp(selection, "arcade") == 0;
+    category_enabled[0] = GetPrivateProfileIntA("Audio", "BGM", 1, settings_path) != 0;
+    category_enabled[1] = GetPrivateProfileIntA("Audio", "SE", 1, settings_path) != 0;
+    memcpy(slot_volumes, sound_volumes, sizeof(slot_volumes));
     return TRUE;
 }
 
@@ -67,7 +116,9 @@ static int WINAPI load_pack_sound(unsigned int slot, LPCSTR original_path)
     char path[MAX_PATH];
     sprintf_s(path, MAX_PATH, "%swave\\%s\\%s", game_directory,
               pack_names[selected_pack], sound_names[slot]);
-    return ((SoundLoad)0x0040db50)(slot, path);
+    int loaded = ((SoundLoad)0x0040db50)(slot, path);
+    if (loaded) apply_slot_volume(slot, slot_volumes[slot]);
+    return loaded;
 }
 
 static void play_sound(unsigned int slot)
@@ -97,13 +148,171 @@ static void draw_option_text(int row, const char *text, int style)
                           (GAME_INT(0x004b8d2c) + row) * 16, text, style);
 }
 
+static void draw_centered(int center, int y, const char *text, int style)
+{
+    int width = ((TextWidth)0x004028e0)(text);
+    ((TextDraw)0x004026c0)(center - width / 2, y, text, style);
+}
+
+static int hit_row(const POINT *cursor, int center, int y, int half_width)
+{
+    return cursor->x > center - half_width && cursor->x < center + half_width &&
+           cursor->y > y && cursor->y < y + 16;
+}
+
+static void draw_sprite(int x, int y, RECT source)
+{
+    if (x < 0 || y < 0 || x + source.right - source.left > 640 ||
+        y + source.bottom - source.top > 480) return;
+    IDirectDrawSurface_BltFast(*(LPDIRECTDRAWSURFACE *)0x004baf38,
+        x, y, *(LPDIRECTDRAWSURFACE *)0x004baf3c, &source,
+        DDBLTFAST_SRCCOLORKEY | DDBLTFAST_WAIT);
+}
+
+static void draw_cursor(const POINT *cursor)
+{
+    RECT source = {112, 144, 128, 160};
+    draw_sprite(cursor->x, cursor->y, source);
+}
+
+void audio_draw_controls(int center, int slider_y, const POINT *cursor,
+                         int down, int pressed)
+{
+    double *volume = (double *)0x004290b8;
+    if (down && hit_row(cursor, center, slider_y, 136)) {
+        int value = cursor->x - (center - 72);
+        if (value < 0) value = 0;
+        if (value > 128) value = 128;
+        *volume = (double)value;
+        int attenuation = (int)(-10000.0 * (1.0 - pow(*volume / 128.0, 0.1)));
+        ((MasterVolume)0x0040e440)(attenuation);
+    }
+    RECT bar = {112, 160, 240, 176};
+    RECT knob = {16, 144, 32, 160};
+    draw_sprite(center - 64, slider_y, bar);
+    draw_sprite(center - 72 + (int)*volume, slider_y, knob);
+    ((TextDraw)0x004026c0)(center - 110, slider_y, "MIN", 0);
+    ((TextDraw)0x004026c0)(center + 70, slider_y, "MAX", 0);
+    for (int category = 0; category < 2; ++category) {
+        int y = slider_y + 32 + category * 32;
+        int hover = hit_row(cursor, center, y, 120);
+        if (hover && pressed) toggle_category(category);
+        const char *text = category ? (category_enabled[1] ? "SE: ON" : "SE: OFF") :
+                                     (category_enabled[0] ? "BGM: ON" : "BGM: OFF");
+        draw_centered(center, y, text, hover);
+    }
+}
+
+static int dialog_frame(int id, int x, int y, int width, int height)
+{
+    uintptr_t base = 0x004b8d28 + (uintptr_t)id * 0x38;
+    GAME_INT(base) = x;
+    GAME_INT(base + 4) = y;
+    GAME_INT(base + 8) = width;
+    GAME_INT(base + 12) = height;
+    ((DialogDraw)0x0040a970)(id);
+    if (GAME_INT(base + 16) == 4) {
+        if (((DialogAnimate)0x0040b160)(id)) ((DialogDraw)0x0040b220)(id);
+        return 0;
+    }
+    return GAME_INT(base + 16) == 2 && ((DialogAnimate)0x0040b060)(id);
+}
+
+static void __cdecl draw_volume(void)
+{
+    int down = GAME_INT(0x004290d0) != 0;
+    int pressed = down && !volume_previous_down;
+    volume_previous_down = down;
+    if (!dialog_frame(1, 22, 6, 36, 16)) return;
+    POINT cursor = {-1, -1};
+    (*(CursorPosition *)0x00419114)(&cursor);
+    draw_centered(320, 112, "ADJUST VOLUME", 2);
+    audio_draw_controls(320, 160, &cursor, down, pressed);
+    int test = hit_row(&cursor, 320, 272, 144);
+    int close = hit_row(&cursor, 320, 304, 144);
+    draw_centered(320, 272, "TEST", test);
+    draw_centered(320, 304, "CLOSE", close);
+    if (pressed && test) play_sound(10);
+    if (pressed && close) {
+        play_sound(13);
+        GAME_INT(0x004b8d70) = 4;
+        GAME_INT(0x004290d0) = 0;
+    }
+    draw_cursor(&cursor);
+}
+
+static void __cdecl draw_pause(void)
+{
+    int down = GAME_INT(0x004290d0) != 0;
+    int pressed = down && !pause_previous_down;
+    pause_previous_down = down;
+    int closing = GAME_INT(0x004b8da8) == 4;
+    if (GAME_INT(0x004b8da8) == 2) {
+        ((SoundStop)0x0040df10)(5);
+        ((SoundStop)0x0040df10)(18);
+    }
+    if (!dialog_frame(2, 16, 5, 48, 20)) {
+        if (closing && GAME_INT(0x004b8da8) == 1)
+            (*(CursorRestore *)0x00419110)(GAME_INT(0x004a1620), GAME_INT(0x004a1624));
+        return;
+    }
+    POINT cursor = {-1, -1};
+    (*(CursorPosition *)0x00419114)(&cursor);
+    int interactive = GAME_INT(0x004b8d38) == 1 && GAME_INT(0x004b8e50) == 1 &&
+                      GAME_INT(0x004b8ec0) == 1;
+    POINT controls = cursor;
+    if (!interactive) { controls.x = -1; controls.y = -1; }
+    draw_centered(320, 96, "PAUSE", 2);
+    draw_centered(320, 128, "ADJUST VOLUME", 0);
+    audio_draw_controls(320, 160, &controls, interactive && down, interactive && pressed);
+    static const int rows[] = {272, 304, 352};
+    static const char *const labels[] = {"TRY AGAIN", "END GAME", "CANCEL"};
+    for (int i = 0; i < 3; ++i) {
+        int hover = interactive && hit_row(&cursor, 320, rows[i], 192);
+        draw_centered(320, rows[i], labels[i], hover);
+        if (!pressed || !hover) continue;
+        play_sound(i == 2 ? 13u : 14u);
+        GAME_INT(0x004b8da8) = 4;
+        GAME_INT(0x004290d0) = 0;
+        if (i == 0) {
+            ((void (__cdecl *)(void))0x004012d0)();
+            GAME_INT(0x00421308) = 2;
+        } else if (i == 1) {
+            GAME_INT(0x004baf20) = 0;
+            GAME_INT(0x00428f70) = 0;
+            GAME_INT(0x00421308) = 0x40;
+        } else if (GAME_INT(0x00421308) == 1) {
+            ((SoundControl)0x0040de80)(GAME_INT(0x004b8fcc) > 0 ? 18u : 5u, 1);
+        }
+        break;
+    }
+    draw_cursor(&cursor);
+}
+
+static void __cdecl draw_freepause(void)
+{
+    int down = GAME_INT(0x004290d0) != 0;
+    int pressed = down && !freepause_previous_down;
+    freepause_previous_down = down;
+    GAME_INT(0x004b8e40) = 2;
+    GAME_INT(0x004b8e48) = 74;
+    original_freepause();
+    if (GAME_INT(0x004b8e50) != 2 ||
+        *(double *)0x004b8e58 < 288.0 || *(double *)0x004b8e60 < 208.0) return;
+    POINT cursor = {-1, -1};
+    (*(CursorPosition *)0x00419114)(&cursor);
+    draw_centered(488, 128, "ADJUST VOLUME", 0);
+    audio_draw_controls(488, 160, &cursor, down, pressed);
+    draw_cursor(&cursor);
+}
+
 static void __cdecl draw_options(void)
 {
-    static const int rows[] = {4, 6, 8, 10, 16};
+    static const int rows[] = {3, 5, 7, 9, 12};
     GAME_INT(0x004b8d28) = 16;
-    GAME_INT(0x004b8d2c) = 5;
+    GAME_INT(0x004b8d2c) = 6;
     GAME_INT(0x004b8d30) = 48;
-    GAME_INT(0x004b8d34) = 18;
+    GAME_INT(0x004b8d34) = 15;
     int down = GAME_INT(0x004290d0) != 0;
     int pressed = down && !previous_down;
     previous_down = down;
@@ -118,7 +327,6 @@ static void __cdecl draw_options(void)
     if (GAME_INT(0x004b8d38) != 2 || !((DialogAnimate)0x0040b060)(0)) return;
 
     /* Read the game's renderer-adjusted cursor, including its window scaling. */
-    typedef BOOL (WINAPI *CursorPosition)(LPPOINT);
     POINT cursor = {-1, -1};
     (*(CursorPosition *)0x00419114)(&cursor);
     BOOL interactive = GAME_INT(0x004b8d70) == 1 && GAME_INT(0x004b8de0) == 1 &&
@@ -170,7 +378,16 @@ static BOOL write_branch(BYTE *site, BYTE opcode, uintptr_t target)
 static BOOL install_sound_options(void)
 {
     static const BYTE options_entry[5] = {0x83, 0xec, 0x38, 0x53, 0x56};
+    static const BYTE volume_entry[5] = {0x55, 0x8b, 0xec, 0x83, 0xe4};
+    static const BYTE pause_entry[5] = {0x83, 0xec, 0x30, 0x53, 0x56};
+    static const BYTE freepause_entry[5] = {0x83, 0xec, 0x7c, 0x53, 0x56};
+    static const BYTE slot_volume_entry[5] = {0x8b, 0x44, 0x24, 0x04, 0x8b};
     if (memcmp((void *)0x0040a5c0, options_entry, sizeof(options_entry)) != 0)
+        return FALSE;
+    if (memcmp((void *)0x0040a120, volume_entry, sizeof(volume_entry)) != 0 ||
+        memcmp((void *)0x004099e0, pause_entry, sizeof(pause_entry)) != 0 ||
+        memcmp((void *)0x004085d0, freepause_entry, sizeof(freepause_entry)) != 0 ||
+        memcmp((void *)0x0040e3b0, slot_volume_entry, sizeof(slot_volume_entry)) != 0)
         return FALSE;
     for (unsigned int i = 0; i < 20; ++i) {
         const BYTE *site = (const BYTE *)sound_calls[i];
@@ -180,10 +397,25 @@ static BOOL install_sound_options(void)
             return FALSE;
     }
     if (!initialize_sound_pack()) return FALSE;
+    BYTE *trampoline = (BYTE *)VirtualAlloc(NULL, 10, MEM_COMMIT | MEM_RESERVE,
+                                           PAGE_READWRITE);
+    if (!trampoline) return FALSE;
+    memcpy(trampoline, freepause_entry, sizeof(freepause_entry));
+    trampoline[5] = 0xe9;
+    int32_t continuation = (int32_t)(0x004085d5 - (uintptr_t)(trampoline + 10));
+    memcpy(trampoline + 6, &continuation, sizeof(continuation));
+    DWORD old_protection;
+    if (!VirtualProtect(trampoline, 10, PAGE_EXECUTE_READ, &old_protection) ||
+        !FlushInstructionCache(GetCurrentProcess(), trampoline, 10)) return FALSE;
+    original_freepause = (GameDraw)trampoline;
     for (unsigned int i = 0; i < 20; ++i)
         if (!write_branch((BYTE *)sound_calls[i], 0xe8, (uintptr_t)load_pack_sound))
             return FALSE;
-    return write_branch((BYTE *)0x0040a5c0, 0xe9, (uintptr_t)draw_options);
+    return write_branch((BYTE *)0x0040e3b0, 0xe9, (uintptr_t)set_slot_volume) &&
+           write_branch((BYTE *)0x0040a120, 0xe9, (uintptr_t)draw_volume) &&
+           write_branch((BYTE *)0x004099e0, 0xe9, (uintptr_t)draw_pause) &&
+           write_branch((BYTE *)0x004085d0, 0xe9, (uintptr_t)draw_freepause) &&
+           write_branch((BYTE *)0x0040a5c0, 0xe9, (uintptr_t)draw_options);
 }
 
 /* Block 1.30 globals and cdecl loader, validated by build_patch.py. */

@@ -8,7 +8,7 @@ $source = Join-Path $root 'src\compat.c'
 $editor = Join-Path $root 'src\editor.c'
 $levels = Join-Path $root 'src\level_file.c'
 $inputs = [ordered]@{}
-foreach ($name in @('src/compat.c', 'src/compat.def', 'src/editor.c', 'src/editor.h', 'src/level_file.c', 'src/level_file.h', 'src/original_layout.h')) {
+foreach ($name in @('src/compat.c', 'src/compat.def', 'src/editor.c', 'src/editor.h', 'src/audio_controls.h', 'src/level_file.c', 'src/level_file.h', 'src/original_layout.h')) {
     $inputs[$name] = (Get-FileHash -LiteralPath (Join-Path $root $name) -Algorithm SHA256).Hash.ToLowerInvariant()
 }
 $exports = Join-Path $root 'src\compat.def'

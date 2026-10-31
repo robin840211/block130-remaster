@@ -8,6 +8,7 @@
 #include <string.h>
 #include <limits.h>
 #include "editor.h"
+#include "audio_controls.h"
 #include "level_file.h"
 #include "original_layout.h"
 
@@ -34,10 +35,28 @@ static size_t file_count, file_page;
 static int browsing;
 static int wait_for_release;
 static unsigned int navigation_keys;
-enum { MODAL_NONE, MODAL_ERROR, MODAL_PAUSE, MODAL_SAVED };
+enum { MODAL_NONE, MODAL_ERROR, MODAL_PAUSE, MODAL_SAVED, MODAL_EXIT };
 static int modal, title_was_down, right_return;
 static char error_message[64];
 static POINT pause_cursor;
+typedef struct {
+    int x, y, width, height, state, padding;
+    double half_x, half_y, velocity_x, velocity_y;
+} NativeDialog;
+typedef char NativeDialogSizeCheck[sizeof(NativeDialog)==0x38 ? 1 : -1];
+typedef struct { NativeDialog dialog; int phase; } PanelAnimation;
+static PanelAnimation modal_animation, browser_animation;
+static int modal_action;
+static size_t browser_selection;
+
+static void begin_panel(PanelAnimation *animation)
+{
+    NativeDialog *slot=(NativeDialog *)0x004b8d28, saved_dialog=*slot;
+    ((GameDialog)0x0040b220)(0);
+    animation->dialog=*slot;
+    *slot=saved_dialog;
+    animation->phase=0;
+}
 
 static struct {
     BYTE ranking[0x3e80], total_ranking[0x140];
@@ -81,23 +100,20 @@ static void block_sprite(int x, int y, int type)
     sprite(x, y, source);
 }
 
-static void panel(int x, int y, int width, int height)
+static int animated_panel(PanelAnimation *animation,int x,int y,int width,int height)
 {
-    RECT inside = {88,152,104,168};
-    RECT top = {88,144,104,152}, bottom = {88,168,104,176};
-    RECT left = {80,152,88,168}, right = {104,152,112,168};
-    RECT corners[] = {{80,144,88,152},{104,144,112,152},
-                      {80,168,88,176},{104,168,112,176}};
-    fill(x,y,width,height,255);
-    for (int row=8;row<height-8;row+=16) {
-        sprite(x,y+row,left); sprite(x+width-8,y+row,right);
-        for (int col=8;col<width-8;col+=16) sprite(x+col,y+row,inside);
-    }
-    for (int col=8;col<width-8;col+=16) {
-        sprite(x+col,y,top); sprite(x+col,y+height-8,bottom);
-    }
-    sprite(x,y,corners[0]); sprite(x+width-8,y,corners[1]);
-    sprite(x,y+height-8,corners[2]); sprite(x+width-8,y+height-8,corners[3]);
+    NativeDialog *slot=(NativeDialog *)0x004b8d28, saved_dialog=*slot;
+    NativeDialog *dialog=&animation->dialog;
+    dialog->x=(x-8)/8; dialog->y=(y-8)/16;
+    dialog->width=(width+16)/8; dialog->height=(height+16)/16;
+    dialog->state=animation->phase==2 ? 4 : 2;
+    *slot=*dialog;
+    ((GameDialog)0x0040a970)(0);
+    int done=((int (__cdecl *)(int))(animation->phase==2 ? 0x0040b160 : 0x0040b060))(0);
+    *dialog=*slot;
+    *slot=saved_dialog;
+    if (done) animation->phase=animation->phase==2 ? 3 : 1;
+    return animation->phase==1;
 }
 
 static void cursor_sprite(POINT point)
@@ -282,6 +298,7 @@ static void open_files(void)
     }
     if (file_count) qsort(files, file_count, sizeof(*files), compare_names);
     browsing = 1; name_focus = 0;
+    browser_selection=(size_t)-1; begin_panel(&browser_animation); sound(12,0);
 }
 
 static void load_level(size_t index)
@@ -338,6 +355,7 @@ static void show_notice(void)
     if (!failed && strcmp(notice,"SAVED")) return;
     strcpy_s(error_message,sizeof(error_message),failed ? notice+6 : level_name);
     notice[0]=0; modal=failed ? MODAL_ERROR : MODAL_SAVED; name_focus=0;
+    begin_panel(&modal_animation); modal_action=0;
     reset_input(); wait_for_release=1;
     sound(failed ? 10u : 12u,0);
 }
@@ -347,64 +365,106 @@ static void pause_trial(void)
     (*(GameCursor *)0x00419114)(&pause_cursor);
     ((GameStop)0x0040df10)(5); ((GameStop)0x0040df10)(18);
     sound(12,0); modal=MODAL_PAUSE; reset_input();
+    begin_panel(&modal_animation); modal_action=0;
 }
 
-static void dismiss_modal(void)
+static void complete_modal(void)
 {
     int paused=modal==MODAL_PAUSE;
     modal=MODAL_NONE; reset_input(); wait_for_release=1;
-    sound(13,0);
     if (paused) (*(GameSetCursor *)0x00419110)(pause_cursor.x,pause_cursor.y);
     if (paused && GI(0x00421308)==1) sound(GI(0x004b8fcc)>0 ? 18u : 5u,1);
     GI(0x00428f60)=(int)GetTickCount();
 }
 
+static void close_modal(int action)
+{
+    if (modal_animation.phase==2) return;
+    modal_action=action; modal_animation.phase=2;
+    reset_input(); sound(13,0);
+}
+
+static void dismiss_modal(void) { close_modal(0); }
+
+static void close_browser(size_t selection)
+{
+    if (browser_animation.phase==2) return;
+    browser_selection=selection; browser_animation.phase=2;
+    reset_input(); wait_for_release=1; sound(13,0);
+}
+
+static void open_exit(void)
+{
+    modal=MODAL_EXIT; modal_action=0;
+    begin_panel(&modal_animation); reset_input();
+    navigation_keys|=1u; sound(12,0);
+}
+
 static void draw_modal(POINT cursor, int pressed)
 {
-    if (modal==MODAL_ERROR || modal==MODAL_SAVED) {
-        panel(112,144,416,192);
+    int ready=modal==MODAL_PAUSE ? animated_panel(&modal_animation,136,88,368,304) :
+        animated_panel(&modal_animation,modal==MODAL_EXIT ? 208 : 112,152,
+                       modal==MODAL_EXIT ? 224 : 416,176);
+    if (modal_animation.phase==3) {
+        if (modal_action==1) { finish_trial(""); start_trial(); }
+        else if (modal_action==2) finish_trial("");
+        else if (modal_action==3) {
+            modal=MODAL_NONE;
+            PostMessageA(*(HWND *)0x0049d29c,WM_CLOSE,0,0);
+        } else complete_modal();
+        return;
+    }
+    if (!ready) return;
+    if (modal==MODAL_EXIT) {
+        centered(320,160,"EXIT GAME?",2);
+        int yes=hit(cursor,216,224,208,16), cancel=hit(cursor,216,288,208,16);
+        centered(320,224,"YES",yes); centered(320,288,"CANCEL",cancel);
+        if (pressed && yes) close_modal(3);
+        else if (pressed && cancel) dismiss_modal();
+    } else if (modal==MODAL_ERROR || modal==MODAL_SAVED) {
         centered(320,160,modal==MODAL_ERROR ? "FAIL" : "SAVED",2);
         centered(320,216,error_message,0);
-        int hover=hit(cursor,144,288,352,24);
+        int hover=hit(cursor,144,288,352,16);
         centered(320,288,"OK",hover);
         if (pressed && hover) dismiss_modal();
     } else if (modal==MODAL_PAUSE) {
-        panel(144,128,352,224);
-        centered(320,144,"PAUSE",2);
+        centered(320,96,"PAUSE",2);
+        centered(320,128,"ADJUST VOLUME",0);
+        audio_draw_controls(320,160,&cursor,left_down,pressed);
         const char *labels[]={"TRY AGAIN","BACK TO EDITOR","CANCEL"};
+        const int rows[]={272,304,352};
         for (int i=0;i<3;++i) {
-            int y=192+i*48, hover=hit(cursor,160,y,320,24);
+            int y=rows[i], hover=hit(cursor,144,y,352,16);
             centered(320,y,labels[i],hover);
-            if (pressed && hover) {
-                if (i==0) { finish_trial(""); start_trial(); }
-                else if (i==1) finish_trial("");
-                else dismiss_modal();
-                return;
-            }
+            if (pressed && hover) { close_modal(i==2 ? 0 : i+1); return; }
         }
     }
 }
 
 static void draw_browser(POINT cursor, int pressed)
 {
-    panel(32,48,448,368);
+    int ready=animated_panel(&browser_animation,32,56,448,368);
+    if (browser_animation.phase==3) {
+        browsing=0;
+        if (browser_selection!=(size_t)-1) load_level(browser_selection);
+        return;
+    }
+    if (!ready) return;
     centered(256,64,"LOAD LEVEL",2);
     if (!file_count) centered(256,112,"NO LEVELS",0);
-    for (size_t i = 0; i < 11 && file_page + i < file_count; ++i) {
-        int y = 96 + (int)i * 24;
-        int hover = hit(cursor,48,y,416,20);
-        text(48,y,files[file_page + i],hover);
-        if (pressed && hover) { load_level(file_page + i); return; }
+    for (size_t i=0;i<11 && file_page+i<file_count;++i) {
+        int y=96+(int)i*24, hover=hit(cursor,48,y,416,20);
+        text(48,y,files[file_page+i],hover);
+        if (pressed && hover) { close_browser(file_page+i); return; }
     }
-    const char *labels[] = {"PREV", "NEXT", "CANCEL"};
-    for (int i = 0; i < 3; ++i) {
-        int x = 48 + i * 136;
-        int hover = hit(cursor,x,376,120,24);
-        text(x,376,labels[i],hover);
+    const char *labels[]={"PREV","NEXT","CANCEL"};
+    for (int i=0;i<3;++i) {
+        int x=48+i*136, hover=hit(cursor,x,384,120,16);
+        text(x,384,labels[i],hover);
         if (pressed && hover) {
-            if (i == 0 && file_page >= 11) file_page -= 11;
-            if (i == 1 && file_page + 11 < file_count) file_page += 11;
-            if (i == 2) browsing = 0;
+            if (i==0 && file_page>=11) file_page-=11;
+            if (i==1 && file_page+11<file_count) file_page+=11;
+            if (i==2) close_browser((size_t)-1);
         }
     }
 }
@@ -504,7 +564,7 @@ static void __cdecl draw_title(void)
     POINT cursor={-1,-1};
     (*(GameCursor *)0x00419114)(&cursor);
     const char *labels[]={"GAME START","RANKING","LEVEL EDITOR","OPTIONS"};
-    int interactive=top_dialog()<0;
+    int interactive=top_dialog()<0 && !modal;
     for (int i=0;i<4;++i) {
         int y=272+i*32, hover=interactive && hit(cursor,176,y,288,24);
         centered(320,y,labels[i],hover);
@@ -526,7 +586,7 @@ static void __cdecl draw_trial(void);
 
 static int __cdecl frame(void)
 {
-    if (!editing && modal!=MODAL_PAUSE) {
+    if (!editing && modal!=MODAL_PAUSE && modal!=MODAL_EXIT) {
         int result = ((GameFrame)0x00407fa0)();
         if (trial) GI(0x0041d47c)=saved.elapsed;
         return result;
@@ -540,7 +600,7 @@ static int __cdecl frame(void)
     else {
         ((GameVoid)0x004025a0)();
         fill(0,0,640,480,255);
-        draw_trial();
+        if (modal==MODAL_EXIT) draw_title(); else draw_trial();
         POINT cursor={-1,-1};
         (*(GameCursor *)0x00419114)(&cursor);
         int pressed=left_down && !was_down;
@@ -591,13 +651,13 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LP
     if (key && message==WM_KEYUP) navigation_keys &= ~key;
     if (key && message==WM_KEYDOWN) {
         if (navigation_keys & key) return 0;
-        if (editing || trial || top_dialog()>=0 || GI(0x00421308)!=0x40)
+        if (editing || trial || modal || top_dialog()>=0 || GI(0x00421308)!=0x40)
             navigation_keys |= key;
     }
     if (message==WM_RBUTTONUP && right_return) { right_return=0; return 0; }
     if (message==WM_RBUTTONDOWN) {
         if (modal) { right_return=1; dismiss_modal(); return 0; }
-        if (editing && browsing) { right_return=1; browsing=0; reset_input(); wait_for_release=1; sound(13,0); return 0; }
+        if (editing && browsing) { right_return=1; close_browser((size_t)-1); return 0; }
         if (!editing && !trial && close_original_menu()) { right_return=1; return 0; }
     }
     if (modal) {
@@ -605,7 +665,7 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LP
         if (message==WM_LBUTTONUP) { left_down=0; return 0; }
         if (message==WM_MOUSEMOVE) return 0;
         if (message==WM_KEYDOWN) {
-            if (wparam==VK_ESCAPE || (modal!=MODAL_PAUSE && wparam==VK_RETURN)) dismiss_modal();
+            if (wparam==VK_ESCAPE || ((modal==MODAL_ERROR || modal==MODAL_SAVED) && wparam==VK_RETURN)) dismiss_modal();
             return 0;
         }
         if (message==WM_CHAR) return 0;
@@ -625,7 +685,7 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LP
         if (message == WM_MOUSEMOVE) return 0;
         if (message == WM_KEYDOWN) {
             if (wparam == VK_ESCAPE) {
-                if (browsing) { browsing=0; wait_for_release=1; sound(13,0); }
+                if (browsing) close_browser((size_t)-1);
                 else leave_editor();
             }
             else if (wparam == VK_F5 && !browsing) start_trial();
@@ -665,7 +725,8 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LP
             GI(0x00421308)=0x40; GI(0x004baf20)=GI(0x004baf24)=0;
             reset_input(); return 0;
         }
-        if (state!=0x40) return 0;
+        if (state==0x40) open_exit();
+        return 0;
     }
     return CallWindowProcA(previous_proc, window, message, wparam, lparam);
 }

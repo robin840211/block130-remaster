@@ -45,7 +45,7 @@ def build(source, output):
         if digest((ROOT / 'src' / name).read_bytes()) != build_info[key]:
             raise ValueError('Compatibility sources changed; run build_compat.ps1')
     dependencies = ('src/compat.c', 'src/compat.def', 'src/editor.c',
-                    'src/editor.h', 'src/level_file.c', 'src/level_file.h',
+                    'src/editor.h', 'src/audio_controls.h', 'src/level_file.c', 'src/level_file.h',
                     'src/original_layout.h')
     for name in dependencies:
         if digest((ROOT / name).read_bytes()) != build_info.get('inputs', {}).get(name):

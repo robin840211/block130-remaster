@@ -16,12 +16,14 @@ The game opens in a 960×720 window. Drag a window edge to resize it.
 | Release the left mouse button | Spring the paddle upward |
 | Other keyboard keys | Pause |
 | Ctrl+Tab | Release the mouse |
-| ESC | Open the pause menu during play; go back in menus; save records and exit on the title screen |
+| ESC | Open the pause menu during play; go back in menus; open exit confirmation on the title screen |
 | Right-click in a menu | Go back one level |
 
 TIME TRIAL MODE contains 50 stages and ranks your total completion time. Complete all stages to unlock stage selection in FREE MODE.
 
 OPTIONS provides volume adjustment, record reset, fragment effects, and sound pack selection.
+
+Drag the slider in **ADJUST VOLUME** between MIN and MAX. **BGM** switches background music on or off; **SE** switches sound effects on or off. These settings are saved automatically. The **PAUSE** menus during regular play and editor trials provide the same controls.
 
 Click **SOUND PACK** to switch between **ORIGINAL** and **ARCADE**. The selection takes effect immediately and plays the title sound. The game saves your choice and starts with ORIGINAL on its first launch.
 
@@ -49,6 +51,8 @@ Trials begin with READY/GO. Clearing the stage or running out of balls plays the
 In the pause menu, **TRY AGAIN** restarts the trial, **BACK TO EDITOR** returns to editing, and **CANCEL** resumes the trial. ESC or right-click closes the menu.
 
 Save results and errors appear in a dialog. Close it with **OK**, ESC, or right-click. The controls remain visible along the bottom.
+
+On the title screen, ESC opens **EXIT GAME?**. Choose **YES** to save records and exit, or **CANCEL**, ESC, or right-click to return to the title screen.
 
 ESC returns from RANKING to the title screen, and from name entry to MODE SELECT.
 
