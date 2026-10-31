@@ -80,7 +80,7 @@ The input probe replaces both GetCursorPos and SetCursorPos in the test process,
 
 `audio_controls.h` shares the native atlas slider and BGM/SE switches between ADJUST VOLUME and both pause flows. Audio settings use `BGM` and `SE` in the existing Audio ini section, defaulting to 1. Slots 5 and 15–18 form BGM; the remaining slots form SE. Secondary-buffer attenuation is remembered through the original volume hook and applied after loading; muting uses -10000 without changing master volume or playback position.
 
-Editor notice, browser, and pause panels use private copies of the original 56-byte dialog record. A synchronous adapter saves the native slot, invokes the original reset/draw/open/close helpers, retains the updated local state, and restores the slot. Actions run after the closing animation completes. The FREE MODE pause retains its stage preview with controls alongside it.
+Editor notice, browser, and pause panels use private copies of the original 56-byte dialog record. A synchronous adapter saves the native slot, invokes the original reset/draw/open/close helpers, retains the updated local state, and restores the slot. Dismissal and loading run after the closing animation completes. Trial retry initializes READY immediately and hands the closing panel to native pause slot 2; editor return switches immediately with the native change sound. The FREE MODE pause retains its stage preview with controls alongside it.
 
 To verify audio switches, native overlay animations, and shared pause controls with silent PCM fixtures:
 
@@ -88,4 +88,4 @@ To verify audio switches, native overlay animations, and shared pause controls w
 python .\tests\verify_dialog_audio.py --work-dir .\obj\verify\dialog-audio
 ```
 
-The probe reads actual secondary-buffer volume through GetVolume and checks the editor panel animation phases. Title exit confirmation uses the same native animation adapter; YES requests the normal window-close path after contraction.
+The probe reads actual secondary-buffer volume through GetVolume and checks the editor panel animation phases. Title exit confirmation uses the same native animation adapter; YES requests the normal window-close path immediately, without a close sound or contraction.

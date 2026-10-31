@@ -46,7 +46,6 @@ typedef struct {
 typedef char NativeDialogSizeCheck[sizeof(NativeDialog)==0x38 ? 1 : -1];
 typedef struct { NativeDialog dialog; int phase; } PanelAnimation;
 static PanelAnimation modal_animation, browser_animation;
-static int modal_action;
 static size_t browser_selection;
 
 static void begin_panel(PanelAnimation *animation)
@@ -355,7 +354,7 @@ static void show_notice(void)
     if (!failed && strcmp(notice,"SAVED")) return;
     strcpy_s(error_message,sizeof(error_message),failed ? notice+6 : level_name);
     notice[0]=0; modal=failed ? MODAL_ERROR : MODAL_SAVED; name_focus=0;
-    begin_panel(&modal_animation); modal_action=0;
+    begin_panel(&modal_animation);
     reset_input(); wait_for_release=1;
     sound(failed ? 10u : 12u,0);
 }
@@ -365,7 +364,7 @@ static void pause_trial(void)
     (*(GameCursor *)0x00419114)(&pause_cursor);
     ((GameStop)0x0040df10)(5); ((GameStop)0x0040df10)(18);
     sound(12,0); modal=MODAL_PAUSE; reset_input();
-    begin_panel(&modal_animation); modal_action=0;
+    begin_panel(&modal_animation);
 }
 
 static void complete_modal(void)
@@ -377,14 +376,13 @@ static void complete_modal(void)
     GI(0x00428f60)=(int)GetTickCount();
 }
 
-static void close_modal(int action)
+static void dismiss_modal(void)
 {
     if (modal_animation.phase==2) return;
-    modal_action=action; modal_animation.phase=2;
+    modal_animation.phase=2;
     reset_input(); sound(13,0);
 }
 
-static void dismiss_modal(void) { close_modal(0); }
 
 static void close_browser(size_t selection)
 {
@@ -395,7 +393,7 @@ static void close_browser(size_t selection)
 
 static void open_exit(void)
 {
-    modal=MODAL_EXIT; modal_action=0;
+    modal=MODAL_EXIT;
     begin_panel(&modal_animation); reset_input();
     navigation_keys|=1u; sound(12,0);
 }
@@ -405,21 +403,16 @@ static void draw_modal(POINT cursor, int pressed)
     int ready=modal==MODAL_PAUSE ? animated_panel(&modal_animation,136,88,368,304) :
         animated_panel(&modal_animation,modal==MODAL_EXIT ? 208 : 112,152,
                        modal==MODAL_EXIT ? 224 : 416,176);
-    if (modal_animation.phase==3) {
-        if (modal_action==1) { finish_trial(""); start_trial(); }
-        else if (modal_action==2) finish_trial("");
-        else if (modal_action==3) {
-            modal=MODAL_NONE;
-            PostMessageA(*(HWND *)0x0049d29c,WM_CLOSE,0,0);
-        } else complete_modal();
-        return;
-    }
+    if (modal_animation.phase==3) { complete_modal(); return; }
     if (!ready) return;
     if (modal==MODAL_EXIT) {
         centered(320,160,"EXIT GAME?",2);
         int yes=hit(cursor,216,224,208,16), cancel=hit(cursor,216,288,208,16);
         centered(320,224,"YES",yes); centered(320,288,"CANCEL",cancel);
-        if (pressed && yes) close_modal(3);
+        if (pressed && yes) {
+            modal=MODAL_NONE;
+            PostMessageA(*(HWND *)0x0049d29c,WM_CLOSE,0,0);
+        }
         else if (pressed && cancel) dismiss_modal();
     } else if (modal==MODAL_ERROR || modal==MODAL_SAVED) {
         centered(320,160,modal==MODAL_ERROR ? "FAIL" : "SAVED",2);
@@ -436,7 +429,18 @@ static void draw_modal(POINT cursor, int pressed)
         for (int i=0;i<3;++i) {
             int y=rows[i], hover=hit(cursor,144,y,352,16);
             centered(320,y,labels[i],hover);
-            if (pressed && hover) { close_modal(i==2 ? 0 : i+1); return; }
+            if (pressed && hover) {
+                if (i==0) {
+                    NativeDialog closing=modal_animation.dialog;
+                    finish_trial(""); start_trial();
+                    closing.state=4;
+                    *(NativeDialog *)0x004b8d98=closing;
+                    GI(0x004a1620)=pause_cursor.x; GI(0x004a1624)=pause_cursor.y;
+                } else if (i==1) {
+                    finish_trial(""); sound(14,0);
+                } else dismiss_modal();
+                return;
+            }
         }
     }
 }
@@ -671,7 +675,10 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LP
         if (message==WM_CHAR) return 0;
     }
     if (trial) {
-        if (message==WM_KEYDOWN) { pause_trial(); return 0; }
+        if (message==WM_KEYDOWN) {
+            if (GI(0x004b8da8)==1) pause_trial();
+            return 0;
+        }
         if (message==WM_LBUTTONDOWN && (GI(0x00421308)==4 || GI(0x00421308)==8)) {
             if (GI(0x004baf20)!=0) finish_trial("");
             return 0;

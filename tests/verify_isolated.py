@@ -206,7 +206,8 @@ def run(renderer, seconds, play=False, source=None, work_dir=None, scenario=None
         assert wait(info.process, 0) == 258, 'Title ESC skipped exit confirmation'
         from isolated_input import Mouse
         exit_mouse = Mouse(info.process, hwnd)
-        exit_mouse.click(320, 232)
+        exit_mouse.move(320, 232)
+        checked(post(hwnd, 0x201, 1, (232 << 16) | 320))
         report['exit_confirmation'] = True
         report['esc_exit'] = wait(info.process, 5000) == 0
         if not report['esc_exit']:
