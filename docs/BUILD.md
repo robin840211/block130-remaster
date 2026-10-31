@@ -22,3 +22,13 @@ The package is written to `bin/`. Rebuilding updates the program files in place 
 | `0x906c` | Handle activation restoration after the sprite surface exists |
 
 cnc-ddraw: [v7.1.0.0 source](https://github.com/FunkyFr3sh/cnc-ddraw/tree/v7.1.0.0), [MIT license](https://github.com/FunkyFr3sh/cnc-ddraw/blob/v7.1.0.0/LICENSE). The build downloads its release DLL and includes its license.
+
+## Isolated runtime probe
+
+```powershell
+python .\tests\verify_isolated.py --seconds 8 --play
+```
+
+The probe defaults to `bin`; `--source` selects another build and `--work-dir` selects its separate test directory. It creates an unshown Win32 desktop, launches a verified patched copy with silent assets, captures the indexed surfaces, reads the original frame-history counter, and exits through ESC. `--play` supplies process-local cursor coordinates and window messages to enter the first stage and follow a ball. The resulting JSON and PNGs default to `obj/verify/gdi-v3/`; JSON includes executable, DLL, configuration and probe hashes. Python needs Pillow for image output.
+
+This measures the game loop and indexed frame contents. Foreground mouse scaling, audio output and GPU presentation require their respective runtime checks.
