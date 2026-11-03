@@ -113,7 +113,7 @@ def exercise(process, hwnd, folder):
         assert struct.unpack_from('<i', blocks, 8)[0] == 15
         assert u32(process, 0x41D478) == 9
 
-    click(320, 344)  # LEVEL EDITOR on the title screen
+    click(320, 304)  # LEVEL EDITOR on the title screen
     state(0x200)
     clean_capture = capture('editor-clean')
 

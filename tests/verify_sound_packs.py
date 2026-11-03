@@ -51,7 +51,7 @@ def buffers(process, pack, count):
 
 
 def open_options(process, mouse):
-    mouse.click(320, 376)
+    mouse.click(320, 336)
     time.sleep(1.5)
     assert u32(process, 0x4B8D38) == 2, 'OPTIONS did not open'
 

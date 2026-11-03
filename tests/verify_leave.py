@@ -48,7 +48,7 @@ def exercise(process, hwnd, folder):
             checked(post(hwnd, 0x102, ord(char), 0))
 
     def enter_editor():
-        click(320, 344)
+        click(320, 304)
         state(0x200)
         time.sleep(.3)
 

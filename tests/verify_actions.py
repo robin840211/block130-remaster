@@ -34,7 +34,7 @@ def exercise(process, hwnd, folder):
         assert u32(process,0x421308)==value
     assert read(process,0x41b2c8,4)==read(process,0x41b3e4,4)==b'1.30'
     capture_surface(process,folder/'title-remaster.png')
-    mouse.click(320,344);time.sleep(.2);state(0x200)
+    mouse.click(320,304);time.sleep(.2);state(0x200)
     mouse.click(532,48);mouse.click(32,24)
     saved=snapshot()
     key(0x74);state(2);state(1)

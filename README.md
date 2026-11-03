@@ -25,7 +25,7 @@ TIME TRIAL MODE contains 50 stages and ranks your total completion time. Complet
 
 OPTIONS provides volume adjustment, record reset, fragment effects, and sound pack selection.
 
-Drag the slider in **ADJUST VOLUME** between MIN and MAX. **BGM** switches background music on or off; **SE** switches sound effects on or off. These settings are saved automatically. The **PAUSE** menus during regular play and editor trials provide the same controls.
+Drag the slider in **ADJUST VOLUME** between MIN and MAX. **BGM** switches background music on or off; **SE** switches sound effects on or off. These settings are saved automatically. Every **PAUSE** menu (regular play, FREE MODE stage select and editor trials) has an **ADJUST VOLUME** item that opens this same window; ESC, right-click or **CLOSE** returns to the pause menu.
 
 Click **SOUND PACK** to switch between **ORIGINAL** and **ARCADE**. The selection takes effect immediately and plays the title sound. The game saves your choice and starts with ORIGINAL on its first launch.
 
@@ -56,7 +56,7 @@ In the pause menu, **TRY AGAIN** restarts the trial, **BACK TO EDITOR** returns 
 
 Save results and errors appear in a dialog. Close it with **OK**, ESC, or right-click. The controls remain visible along the bottom.
 
-On the title screen, ESC opens **EXIT GAME?**. Choose **YES** to save records and exit, or **CANCEL**, ESC, or right-click to return to the title screen.
+On the title screen, the **EXIT GAME** item or ESC opens **EXIT GAME?**. Choose **YES** to save records and exit, or **CANCEL**, ESC, or right-click to return to the title screen.
 
 ESC returns from RANKING to the title screen, and from name entry to MODE SELECT.
 

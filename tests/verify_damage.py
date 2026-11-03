@@ -29,7 +29,7 @@ def exercise(process, hwnd, folder):
 
     assert read(process, 0x41b2c8, 4) == read(process, 0x41b3e4, 4) == b'1.30'
     capture_surface(process, folder / 'title-remaster.png')
-    click(320, 344)
+    click(320, 304)
     state(0x200)
     click(588, 48)
     grid = [-1] * 390

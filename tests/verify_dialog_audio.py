@@ -176,7 +176,7 @@ def exercise(process, hwnd, folder):
     initial = volumes.all()
     assert all(value == ATTENUATION.get(slot, 0) for slot, value in initial.items()), initial
     result['initial_attenuation'] = initial
-    click(320, 376, 0.9)
+    click(320, 336, 0.9)
     assert u32(process, 0x4b8d38) == 2
     capture('options-compact')
     click(320, 152, 0.9)
@@ -210,7 +210,7 @@ def exercise(process, hwnd, folder):
     assert u32(process, 0x4b8d38) == 1
     result['category_controls_and_pack_reload'] = {'bgm_off': bgm_off, 'se_off': both_off}
 
-    click(320, 344)
+    click(320, 304)
     state(0x200)
     mouse.move(0, 0)
     time.sleep(0.1)
@@ -241,13 +241,17 @@ def exercise(process, hwnd, folder):
     mouse.move(200, 440)
     time.sleep(0.15)
     paddle = u32(process, 0x49d288)
-    pause_box = (136, 88, 504, 392)
+    pause_box = (136, 152, 504, 392)
     animation('trial-pause-open', lambda: key(), pause_box, frozen=True)
     before = volumes.all()
+    click(320, 232, 0.9)  # ADJUST VOLUME opens the volume window
+    assert u32(process, 0x4b8d70) == 2
     mute('BGM', False, before)
     trial_muted = volumes.all()
     click(380, 168)
     assert master() == 128
+    click(320, 312, 0.9)  # CLOSE
+    assert u32(process, 0x4b8d70) == 1
     animation('trial-pause-close', lambda: fast_click(320, 352), pause_box, opening=False, frozen=True)
     assert u32(process, 0x49d288) == paddle, 'Trial CANCEL moved paddle'
     key()
@@ -275,8 +279,12 @@ def exercise(process, hwnd, folder):
     assert u32(process, 0x4b8da8) == 2
     assert all(value == -10000 for slot, value in volumes.all().items() if slot in BGM)
     normal_before = volumes.all()
+    click(320, 232, 0.9)  # ADJUST VOLUME
+    assert u32(process, 0x4b8d70) == 2
     mute('BGM', True, {slot: ATTENUATION.get(slot, 0) for slot in normal_before})
     capture('normal-pause-audio')
+    click(320, 312, 0.9)  # CLOSE
+    assert u32(process, 0x4b8d70) == 1
     click(320, 360, 0.9)
     assert u32(process, 0x4b8da8) == 1
     put(process, 0x49d284, struct.pack('<I', 2))
@@ -285,17 +293,25 @@ def exercise(process, hwnd, folder):
     assert u32(process, 0x4b8e50) == 2, 'Native FREE pause did not open'
     capture('free-pause-preview-audio')
     free_before = volumes.all()
-    click(484, 256)
+    click(256, 392, 0.9)  # ADJUST VOLUME
+    assert u32(process, 0x4b8d70) == 2
+    capture('free-pause-volume')
+    click(320, 232)
     free_off = volumes.all()
     for slot in free_before:
         assert free_off[slot] == (free_before[slot] if slot in BGM else -10000)
-    click(484, 256)
+    click(320, 232)
     assert volumes.all() == free_before
-    click(412, 192)
+    click(248, 168)
     assert master() == 0
-    click(540, 192)
+    click(376, 168)
     assert master() == 128
-    click(176, 408, 0.9)
+    click(256, 424)  # stage rows stay inactive behind the volume window
+    assert u32(process, 0x4b8e50) == 2 and u32(process, 0x4b8d70) == 2
+    key()
+    time.sleep(0.9)
+    assert u32(process, 0x4b8d70) == 1 and u32(process, 0x4b8e50) == 2, 'ESC should close only the volume window'
+    click(256, 424, 0.9)
     assert u32(process, 0x4b8e50) == 1 and u32(process, 0x421308) == 1
     put(process, 0x49d284, struct.pack('<I', 1))
     key()
@@ -306,7 +322,7 @@ def exercise(process, hwnd, folder):
     result['normal_and_free_shared_controls'] = True
 
     # Leave one category muted so a second process can verify persisted state.
-    click(320, 376, 0.9)
+    click(320, 336, 0.9)
     click(320, 152, 0.9)
     before = volumes.all()
     mute('SE', False, before)
@@ -339,7 +355,7 @@ def exit_dialog(process, hwnd, folder):
         time.sleep(0.8)
         assert u32(process,0x421308)==0x40
         assert surface_image(process).crop(box).tobytes()!=base, 'Missing exit confirmation'
-        for y in (344,376):
+        for y in (336,368):
             mouse.move(180,y)
             time.sleep(0.08)
             label=(230,y-8,410,y+8)

@@ -25,7 +25,7 @@ TIME TRIAL MODE 共 50 關，以總通關時間排名。完成全部關卡後可
 
 OPTIONS 可調整音量、重設紀錄、開關碎片效果與切換音效包。
 
-**ADJUST VOLUME** 的音量條可拖曳調整，MIN 最小、MAX 最大。**BGM** 切換背景音樂，**SE** 切換音效；ON 開啟、OFF 關閉，選擇會自動儲存。遊戲與試玩的 **PAUSE** 也可直接調整這些項目。
+**ADJUST VOLUME** 的音量條可拖曳調整，MIN 最小、MAX 最大。**BGM** 切換背景音樂，**SE** 切換音效；ON 開啟、OFF 關閉，選擇會自動儲存。所有 **PAUSE** 選單（一般遊玩、FREE MODE 關卡選擇與編輯器試玩）都有 **ADJUST VOLUME** 項目，開啟同一個視窗；ESC、右鍵或 **CLOSE** 回到暫停選單。
 
 點選 **SOUND PACK** 可在 **ORIGINAL** 與 **ARCADE** 之間切換，立即套用並播放開場音效。選擇會自動儲存，初次啟動使用 ORIGINAL。
 
@@ -56,7 +56,7 @@ OPTIONS 可調整音量、重設紀錄、開關碎片效果與切換音效包。
 
 儲存成功與錯誤會跳出提示視窗，按 **OK**、ESC 或右鍵關閉。底部操作說明持續顯示。
 
-主畫面按 ESC 顯示 **EXIT GAME?**，選擇 **YES** 儲存紀錄並離開；**CANCEL**、ESC 或右鍵返回主畫面。
+主畫面的 **EXIT GAME** 項目或 ESC 會顯示 **EXIT GAME?**，選擇 **YES** 儲存紀錄並離開；**CANCEL**、ESC 或右鍵返回主畫面。
 
 RANKING 按 ESC 回主畫面；輸入名稱時按 ESC 回 MODE SELECT。
 

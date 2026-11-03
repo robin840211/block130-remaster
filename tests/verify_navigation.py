@@ -40,8 +40,31 @@ def exercise(process, hwnd, folder):
         wait_value(address, 2)
         time.sleep(0.8)
 
-    capture_surface(process, folder / 'title-four-items.png')
-    click(320, 376)
+    capture_surface(process, folder / 'title-five-items.png')
+    from PIL import Image
+    box = (208, 232, 432, 328)  # below the animated logo
+
+    def panel():
+        mouse.move(0, 0)
+        time.sleep(0.1)
+        capture_surface(process, folder / 'title-panel.png')
+        return Image.open(folder / 'title-panel.png').convert('RGB').crop(box).tobytes()
+
+    plain = panel()
+    click(320, 368)  # EXIT GAME item
+    time.sleep(0.9)
+    assert panel() != plain, 'EXIT GAME item did not ask for confirmation'
+    click(320, 296)  # CANCEL
+    time.sleep(0.9)
+    assert panel() == plain, 'CANCEL did not return to the title'
+    key(repeat=0)  # a click-opened panel must not leave ESC swallowed
+    time.sleep(0.9)
+    assert panel() != plain, 'ESC was ignored after the EXIT GAME panel'
+    click(320, 296, True)
+    time.sleep(0.9)
+    assert panel() == plain
+    result['exit_game_item'] = True
+    click(320, 336)
     opened(0x4b8d38)
     capture_surface(process, folder / 'options-arcade.png')
     click(320, 248)
@@ -63,7 +86,7 @@ def exercise(process, hwnd, folder):
     wait_value(0x4b8d38, 1)
     result['options_children_and_right_back'] = True
 
-    click(320, 312)
+    click(320, 272)
     wait_value(0x421308, 0x100)
     time.sleep(0.5)
     click(320, 200, True)
@@ -72,7 +95,7 @@ def exercise(process, hwnd, folder):
     wait_value(0x421308, 0x40)
     result['ranking_esc_and_right_exception'] = True
 
-    click(320, 280)
+    click(320, 240)
     opened(0x4b8e88)
     click(280, 216)
     wait_value(0x421308, 0x80)

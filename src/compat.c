@@ -218,27 +218,46 @@ static int dialog_frame(int id, int x, int y, int width, int height)
     return GAME_INT(base + 16) == 2 && ((DialogAnimate)0x0040b060)(id);
 }
 
+/* The ADJUST VOLUME child (dialog slot 1) used by OPTIONS and by every pause menu. */
+int audio_volume_open(void) { return GAME_INT(0x004b8d70) != 1; }
+
+void audio_volume_show(void)
+{
+    if (GAME_INT(0x004b8d70) != 1) return;
+    play_sound(12);
+    GAME_INT(0x004b8d70) = 2;
+}
+
+void audio_volume_close(void)
+{
+    if (GAME_INT(0x004b8d70) == 4) return;
+    play_sound(13);
+    GAME_INT(0x004b8d70) = 4;
+    GAME_INT(0x004290d0) = 0;
+}
+
+void audio_volume_draw(const POINT *cursor, int down, int pressed)
+{
+    if (!dialog_frame(1, 22, 6, 36, 16)) return;
+    draw_centered(320, 112, "ADJUST VOLUME", 2);
+    audio_draw_controls(320, 160, cursor, down, pressed);
+    int test = hit_row(cursor, 320, 272, 144);
+    int close = hit_row(cursor, 320, 304, 144);
+    draw_centered(320, 272, "TEST", test);
+    draw_centered(320, 304, "CLOSE", close);
+    if (pressed && test) play_sound(10);
+    if (pressed && close) audio_volume_close();
+}
+
 static void __cdecl draw_volume(void)
 {
     int down = GAME_INT(0x004290d0) != 0;
     int pressed = down && !volume_previous_down;
     volume_previous_down = down;
-    if (!dialog_frame(1, 22, 6, 36, 16)) return;
     POINT cursor = {-1, -1};
     (*(CursorPosition *)0x00419114)(&cursor);
-    draw_centered(320, 112, "ADJUST VOLUME", 2);
-    audio_draw_controls(320, 160, &cursor, down, pressed);
-    int test = hit_row(&cursor, 320, 272, 144);
-    int close = hit_row(&cursor, 320, 304, 144);
-    draw_centered(320, 272, "TEST", test);
-    draw_centered(320, 304, "CLOSE", close);
-    if (pressed && test) play_sound(10);
-    if (pressed && close) {
-        play_sound(13);
-        GAME_INT(0x004b8d70) = 4;
-        GAME_INT(0x004290d0) = 0;
-    }
-    draw_cursor(&cursor);
+    audio_volume_draw(&cursor, down, pressed);
+    if (GAME_INT(0x004b8d70) == 2) draw_cursor(&cursor);
 }
 
 static void __cdecl draw_pause(void)
@@ -251,7 +270,7 @@ static void __cdecl draw_pause(void)
         ((SoundStop)0x0040df10)(5);
         ((SoundStop)0x0040df10)(18);
     }
-    if (!dialog_frame(2, 16, 5, 48, 20)) {
+    if (!dialog_frame(2, 16, 9, 48, 16)) {
         if (closing && GAME_INT(0x004b8da8) == 1)
             (*(CursorRestore *)0x00419110)(GAME_INT(0x004a1620), GAME_INT(0x004a1624));
         return;
@@ -259,12 +278,14 @@ static void __cdecl draw_pause(void)
     POINT cursor = {-1, -1};
     (*(CursorPosition *)0x00419114)(&cursor);
     int interactive = GAME_INT(0x004b8d38) == 1 && GAME_INT(0x004b8e50) == 1 &&
-                      GAME_INT(0x004b8ec0) == 1;
-    POINT controls = cursor;
-    if (!interactive) { controls.x = -1; controls.y = -1; }
-    draw_centered(320, 96, "PAUSE", 2);
-    draw_centered(320, 128, "ADJUST VOLUME", 0);
-    audio_draw_controls(320, 160, &controls, interactive && down, interactive && pressed);
+                      GAME_INT(0x004b8ec0) == 1 && !audio_volume_open();
+    draw_centered(320, 168, "PAUSE", 2);
+    int adjust = interactive && hit_row(&cursor, 320, 224, 192);
+    draw_centered(320, 224, "ADJUST VOLUME", adjust);
+    if (adjust && pressed) {
+        audio_volume_show();
+        GAME_INT(0x004290d0) = 0;
+    }
     static const int rows[] = {272, 304, 352};
     static const char *const labels[] = {"TRY AGAIN", "END GAME", "CANCEL"};
     for (int i = 0; i < 3; ++i) {
@@ -286,6 +307,7 @@ static void __cdecl draw_pause(void)
         }
         break;
     }
+    if (audio_volume_open()) audio_volume_draw(&cursor, down, pressed);
     draw_cursor(&cursor);
 }
 
@@ -294,22 +316,25 @@ static void __cdecl draw_freepause(void)
     int down = GAME_INT(0x004290d0) != 0;
     int pressed = down && !freepause_previous_down;
     freepause_previous_down = down;
-    GAME_INT(0x004b8e40) = 2;
-    GAME_INT(0x004b8e48) = 40;
+    int child = audio_volume_open();
+    GAME_INT(0x004b8e4c) = 28;
+    /* The stage rows ignore the mouse while the volume window is in front. */
+    if (child) GAME_INT(0x004290d0) = 0;
     original_freepause();
-    /* The stage panel keeps its original layout on the left; its volume panel
-       is a native dialog (slot 1) that opens and closes together with it. */
-    int pause_state = GAME_INT(0x004b8e50);
-    if (pause_state == 2 && GAME_INT(0x004b8d70) == 1) GAME_INT(0x004b8d70) = 2;
-    if (pause_state == 4 && GAME_INT(0x004b8d70) == 2) GAME_INT(0x004b8d70) = 4;
-    int side_state = GAME_INT(0x004b8d70);
-    if (side_state != 2 && side_state != 4) return;
-    int ready = dialog_frame(1, 43, 7, 35, 13);
-    if (!ready) return;
+    if (child) GAME_INT(0x004290d0) = down;
+    if (GAME_INT(0x004b8e50) != 2 ||
+        *(double *)0x004b8e58 < GAME_INT(0x004b8e48) * 4.0 - 8.0 ||
+        *(double *)0x004b8e60 < GAME_INT(0x004b8e4c) * 8.0 - 8.0) return;
     POINT cursor = {-1, -1};
     (*(CursorPosition *)0x00419114)(&cursor);
-    draw_centered(484, 136, "ADJUST VOLUME", 2);
-    audio_draw_controls(484, 184, &cursor, down, pressed);
+    int center = GAME_INT(0x004b8e40) * 8 + GAME_INT(0x004b8e48) * 4;
+    int adjust = !child && hit_row(&cursor, center, 384, 120);
+    draw_centered(center, 384, "ADJUST VOLUME", adjust);
+    if (adjust && pressed) {
+        audio_volume_show();
+        GAME_INT(0x004290d0) = 0;
+    }
+    if (child) audio_volume_draw(&cursor, down, pressed);
     draw_cursor(&cursor);
 }
 
@@ -382,6 +407,17 @@ static BOOL write_branch(BYTE *site, BYTE opcode, uintptr_t target)
     return FlushInstructionCache(GetCurrentProcess(), site, 5) && restored;
 }
 
+static BOOL patch_byte(uintptr_t address, BYTE expected, BYTE value)
+{
+    BYTE *site = (BYTE *)address;
+    DWORD protection, unused;
+    if (*site != expected || !VirtualProtect(site, 1, PAGE_EXECUTE_READWRITE, &protection))
+        return FALSE;
+    *site = value;
+    BOOL restored = VirtualProtect(site, 1, protection, &unused);
+    return FlushInstructionCache(GetCurrentProcess(), site, 1) && restored;
+}
+
 static BOOL install_sound_options(void)
 {
     static const BYTE options_entry[5] = {0x83, 0xec, 0x38, 0x53, 0x56};
@@ -415,6 +451,8 @@ static BOOL install_sound_options(void)
     if (!VirtualProtect(trampoline, 10, PAGE_EXECUTE_READ, &old_protection) ||
         !FlushInstructionCache(GetCurrentProcess(), trampoline, 10)) return FALSE;
     original_freepause = (GameDraw)trampoline;
+    /* Move the stage panel's CANCEL row (hit test and label) down one row. */
+    if (!patch_byte(0x0040861e, 0x18, 0x19) || !patch_byte(0x00408d76, 0x18, 0x19)) return FALSE;
     for (unsigned int i = 0; i < 20; ++i)
         if (!write_branch((BYTE *)sound_calls[i], 0xe8, (uintptr_t)load_pack_sound))
             return FALSE;

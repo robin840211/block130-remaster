@@ -54,7 +54,7 @@ class Mouse:
         checked(post(self.hwnd, 0x205 if right else 0x202, 0, (y << 16) | x))
 
     def start_game(self, capture):
-        self.click(320, 280)
+        self.click(320, 240)
         time.sleep(1)
         capture('mode')
         x = u32(self.process, 0x4B8E78) * 8 + 30

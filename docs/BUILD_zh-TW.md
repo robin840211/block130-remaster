@@ -77,7 +77,7 @@ python .\tests\verify_navigation.py --work-dir .\obj\verify\navigation
 
 `audio_controls.h` 讓 ADJUST VOLUME 與兩種暫停流程共用原圖集滑桿及 BGM/SE 開關。設定使用既有 Audio ini 區段中的 `BGM` 與 `SE`，預設為 1。slot 5 與 15–18 屬 BGM，其餘為 SE。原音量 hook 記住 secondary-buffer 衰減值，並在載入後套用；靜音使用 -10000，保留主音量與播放位置。
 
-編輯器提示、瀏覽器與暫停面板各保存原 56-byte dialog record 的私有副本。同步轉接器保存原 slot，呼叫原 reset/draw/open/close helper，保留更新後的私有狀態，再還原 slot。關閉與載入在收合動畫完成後執行。試玩重試立即初始化 READY，並將收合中的面板交回原生 pause slot 2；返回編輯器則立即切換並播放原 change 音效。離開編輯器（BACK 或 ESC）會先顯示確認面板：關卡與上次儲存或載入相同時為 LEAVE EDITOR?，否則為 SAVE／DISCARD／CANCEL；修改旗標在格子變動時設定，儲存、載入或 NEW 成功時清除。NEW 與 LOAD 在清除或列出檔案前也經過同一面板。離開後會重設關卡、名稱、選取的磚塊與變體以及檔案清單。提示改為有標題的對話框（STAGE SAVED，或 SAVE／TEST／LOAD FAILED）並附兩行說明。試玩結果畫面不再接受點擊返回，按鍵會開啟暫停選單，且與原版一致，選單開啟時通關或失敗動畫仍繪製於背景。FREE MODE 暫停將原關卡面板保留在左側（`x=2`、寬 40），音效控制顯示於右側第二個原生 dialog（slot 1）；它與關卡面板同步展開與收合，完全展開後才回應操作。
+編輯器提示、瀏覽器與暫停面板各保存原 56-byte dialog record 的私有副本。同步轉接器保存原 slot，呼叫原 reset/draw/open/close helper，保留更新後的私有狀態，再還原 slot。關閉與載入在收合動畫完成後執行。試玩重試立即初始化 READY，並將收合中的面板交回原生 pause slot 2；返回編輯器則立即切換並播放原 change 音效。離開編輯器（BACK 或 ESC）會先顯示確認面板：關卡與上次儲存或載入相同時為 LEAVE EDITOR?，否則為 SAVE／DISCARD／CANCEL；修改旗標在格子變動時設定，儲存、載入或 NEW 成功時清除。NEW 與 LOAD 在清除或列出檔案前也經過同一面板。離開後會重設關卡、名稱、選取的磚塊與變體以及檔案清單。提示改為有標題的對話框（STAGE SAVED，或 SAVE／TEST／LOAD FAILED）並附兩行說明。試玩結果畫面不再接受點擊返回，按鍵會開啟暫停選單，且與原版一致，選單開啟時通關或失敗動畫仍繪製於背景。每個暫停選單（一般、FREE MODE 關卡選擇、編輯器試玩）都有 ADJUST VOLUME 項目，在其前方開啟 OPTIONS 的音量子視窗（dialog slot 1，透過 `audio_volume_*` 共用）；子視窗關閉前暫停選單項目不回應滑鼠，ESC 或右鍵只關閉子視窗（`top_dialog` 在遊玩中也把 slot 1 視為最上層）。FREE MODE 關卡面板增高一列（高度 28），並修補 `0x40861e` 與 `0x408d76` 兩個列常數，使 CANCEL 下移一列，GOTO THIS STAGE、ADJUST VOLUME 與 CANCEL 等距；原列仍負責實際動作。主畫面包裝器在第 232–360 列繪製五個項目：GAME START、RANKING、LEVEL EDITOR、OPTIONS 與 EXIT GAME，後者開啟與 ESC 相同的確認視窗。
 
 以靜音 PCM 資料驗證音效開關、原生 overlay 動畫及共用暫停控制：
 

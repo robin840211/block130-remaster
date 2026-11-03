@@ -424,6 +424,7 @@ static void complete_modal(void)
 
 static void dismiss_modal(void)
 {
+    if (modal==MODAL_PAUSE && audio_volume_open()) { audio_volume_close(); reset_input(); return; }
     if (modal_animation.phase==2) return;
     modal_animation.phase=2;
     reset_input(); sound(13,0);
@@ -454,17 +455,18 @@ static void request_action(int action)
     sound(12,0);
 }
 
-static void open_exit(void)
+static void open_exit(int from_key)
 {
     modal=MODAL_EXIT;
     begin_panel(&modal_animation); reset_input();
-    navigation_keys|=1u; sound(12,0);
+    if (from_key) navigation_keys|=1u;
+    sound(12,0);
 }
 
 static void draw_modal(POINT cursor, int pressed)
 {
     int compact=modal==MODAL_EXIT || modal==MODAL_LEAVE;
-    int ready=modal==MODAL_PAUSE ? animated_panel(&modal_animation,136,88,368,304) :
+    int ready=modal==MODAL_PAUSE ? animated_panel(&modal_animation,136,152,368,240) :
         modal==MODAL_UNSAVED ? animated_panel(&modal_animation,176,136,288,224) :
         animated_panel(&modal_animation,compact ? 208 : 112,152,compact ? 224 : 416,176);
     if (modal_animation.phase==3) { complete_modal(); return; }
@@ -510,13 +512,15 @@ static void draw_modal(POINT cursor, int pressed)
         centered(320,288,"OK",hover);
         if (pressed && hover) dismiss_modal();
     } else if (modal==MODAL_PAUSE) {
-        centered(320,96,"PAUSE",2);
-        centered(320,128,"ADJUST VOLUME",0);
-        audio_draw_controls(320,160,&cursor,left_down,pressed);
+        int child=audio_volume_open();
+        centered(320,168,"PAUSE",2);
+        int adjust=!child && hit(cursor,144,224,352,16);
+        centered(320,224,"ADJUST VOLUME",adjust);
+        if (adjust && pressed) { audio_volume_show(); reset_input(); }
         const char *labels[]={"TRY AGAIN","BACK TO EDITOR","CANCEL"};
         const int rows[]={272,304,352};
         for (int i=0;i<3;++i) {
-            int y=rows[i], hover=hit(cursor,144,y,352,16);
+            int y=rows[i], hover=!child && hit(cursor,144,y,352,16);
             centered(320,y,labels[i],hover);
             if (pressed && hover) {
                 if (i==0) {
@@ -531,6 +535,7 @@ static void draw_modal(POINT cursor, int pressed)
                 return;
             }
         }
+        if (child) audio_volume_draw(&cursor,left_down,pressed);
     }
 }
 
@@ -638,8 +643,8 @@ static int top_dialog(void)
     static const int order[]={7,1,3,4,0,6,2,5};
     int state=GI(0x00421308);
     for (int i=0;i<8;++i) {
-        int id=order[i], gameplay=id==2 || id==5;
-        if ((gameplay ? (state&15)!=0 : state==0x40) && GI(0x004b8d38+id*0x38)!=1)
+        int id=order[i], gameplay=id==2 || id==5 || id==1;
+        if ((gameplay ? (state&15)!=0 || (id==1 && state==0x40) : state==0x40) && GI(0x004b8d38+id*0x38)!=1)
             return id;
     }
     return -1;
@@ -672,13 +677,13 @@ static void __cdecl draw_title(void)
     GI(0x004290d0)=0;
     ((GameVoid)0x00405a60)();
     GI(0x004290d0)=down;
-    fill(0,256,640,136,255);
+    fill(0,224,640,168,255);
     POINT cursor={-1,-1};
     (*(GameCursor *)0x00419114)(&cursor);
-    const char *labels[]={"GAME START","RANKING","LEVEL EDITOR","OPTIONS"};
+    const char *labels[]={"GAME START","RANKING","LEVEL EDITOR","OPTIONS","EXIT GAME"};
     int interactive=top_dialog()<0 && !modal;
-    for (int i=0;i<4;++i) {
-        int y=272+i*32, hover=interactive && hit(cursor,176,y,288,24);
+    for (int i=0;i<5;++i) {
+        int y=232+i*32, hover=interactive && hit(cursor,176,y,288,24);
         centered(320,y,labels[i],hover);
         if (pressed && hover) {
             sound(12,0); GI(0x004290d0)=0;
@@ -689,6 +694,7 @@ static void __cdecl draw_title(void)
             }
             if (i==2) editor_open();
             if (i==3) GI(0x004b8d38)=2;
+            if (i==4) open_exit(0);
         }
     }
     cursor_sprite(cursor);
@@ -860,7 +866,7 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LP
             GI(0x00421308)=0x40; GI(0x004baf20)=GI(0x004baf24)=0;
             reset_input(); return 0;
         }
-        if (state==0x40) open_exit();
+        if (state==0x40) open_exit(1);
         return 0;
     }
     return CallWindowProcA(previous_proc, window, message, wparam, lparam);
