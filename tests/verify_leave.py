@@ -84,9 +84,9 @@ def exercise(process, hwnd, folder):
     unsaved_prompt = grab('unsaved-prompt')
     assert not same(unsaved_prompt, edited, UNSAVED_BOX) and not same(unsaved_prompt, leave_prompt, UNSAVED_BOX)
     state(0x200)
-    click(320, 304, .9)  # CANCEL
+    click(320, 328, .9)  # CANCEL
     assert same(grab('unsaved-cancel'), edited), 'CANCEL lost the edit'
-    leave_with(272)  # DISCARD
+    leave_with(296)  # DISCARD
     state(0x40)
     assert not list(custom.glob('*.txt')), 'DISCARD wrote a file'
     enter_editor()
@@ -96,7 +96,7 @@ def exercise(process, hwnd, folder):
     click(588, 48)
     click(32, 24)
     type_name('kept')
-    leave_with(240)  # SAVE
+    leave_with(264)  # SAVE
     state(0x40)
     assert (custom / 'kept.txt').is_file(), 'SAVE did not write the stage'
     enter_editor()
@@ -114,20 +114,20 @@ def exercise(process, hwnd, folder):
     click(568, 264, .9)
     new_prompt = grab('new-prompt')
     assert not same(new_prompt, edited, UNSAVED_BOX)
-    click(320, 304, .9)  # CANCEL
+    click(320, 328, .9)  # CANCEL
     assert same(grab('new-cancel'), edited), 'CANCEL lost the edit'
     click(568, 264, .9)
-    click(320, 272, .9)  # DISCARD
+    click(320, 296, .9)  # DISCARD
     assert same(grab('new-discard'), clean), 'NEW did not clear after DISCARD'
     click(32, 24)
     edited = grab('edited-for-load')
     click(568, 296, .9)
     load_prompt = grab('load-prompt')
     assert not same(load_prompt, new_prompt, UNSAVED_BOX) and not same(load_prompt, edited, UNSAVED_BOX)
-    click(320, 304, .9)  # CANCEL
+    click(320, 328, .9)  # CANCEL
     assert same(grab('load-cancel'), edited), 'CANCEL lost the edit before LOAD'
     click(568, 296, .9)
-    click(320, 272, 1.2)  # DISCARD, then the list opens
+    click(320, 296, 1.2)  # DISCARD, then the list opens
     listing = grab('load-listing')
     assert not same(listing, edited)
     click(100, 104, 1.2)  # kept.txt
@@ -143,14 +143,14 @@ def exercise(process, hwnd, folder):
     click(100, 448)
     checked(post(hwnd, 0x102, 8, 0))  # empty name
     failing = grab('failing')
-    leave_with(240)  # SAVE with an invalid name
+    leave_with(264)  # SAVE with an invalid name
     time.sleep(.6)
     state(0x200)
     error = grab('save-error')
     assert not same(error, failing)
     click(320, 296, .9)  # OK
     assert same(grab('after-error'), failing, (0, 0, 640, 436)), 'Failed SAVE changed the editor'
-    leave_with(272)  # DISCARD
+    leave_with(296)  # DISCARD
     state(0x40)
     assert sorted(p.name for p in custom.glob('*.txt')) == ['kept.txt']
     return {'leave_prompt': True, 'unsaved_prompt': True, 'state_reset': True,

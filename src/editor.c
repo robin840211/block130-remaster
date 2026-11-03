@@ -488,11 +488,12 @@ static void draw_modal(POINT cursor, int pressed)
         else if (pressed && cancel) dismiss_modal();
     } else if (modal==MODAL_UNSAVED) {
         centered(320,152,"UNSAVED CHANGES",2);
-        centered(320,184,pending_action==ACTION_NEW ? "SAVE BEFORE STARTING NEW?" :
-                         pending_action==ACTION_LOAD ? "SAVE BEFORE LOADING?" : "SAVE BEFORE LEAVING?",0);
+        centered(320,184,"SAVE BEFORE",0);
+        centered(320,208,pending_action==ACTION_NEW ? "STARTING NEW?" :
+                         pending_action==ACTION_LOAD ? "LOADING?" : "LEAVING?",0);
         const char *labels[]={"SAVE","DISCARD","CANCEL"};
         for (int i=0;i<3;++i) {
-            int y=232+i*32, hover=hit(cursor,216,y,208,16);
+            int y=256+i*32, hover=hit(cursor,216,y,208,16);
             centered(320,y,labels[i],hover);
             if (!pressed || !hover) continue;
             if (i==2) { dismiss_modal(); return; }
