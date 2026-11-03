@@ -151,7 +151,7 @@ def exercise(process, hwnd, folder):
     name('probe')
     click(568, 296)  # LOAD
     capture('load-prompt')
-    click(320, 272)  # DISCARD the unsaved stage
+    click(320, 296)  # DISCARD the unsaved stage
     capture('browser')
     click(100, 104)
     loaded_capture = capture('editor-loaded')
@@ -159,12 +159,28 @@ def exercise(process, hwnd, folder):
     click(568, 328)
     dismiss_notice('post-load-saved-popup')
     assert saved.read_text(encoding='utf-8') == expected
-    # Invalid load must preserve the existing draft and filename.
+    # A stage file that cannot be read loads as an empty stage without a complaint.
     (custom / 'bad.txt').write_text('BLOCK130 LEVEL 1\n0\n', encoding='utf-8')
+    time.sleep(0.5)
     click(568, 296)
-    click(100, 104)
-    dismiss_notice('invalid-load-error')
-    assert saved.read_text(encoding='utf-8') == expected
+    time.sleep(1)
+    click(100, 104)  # bad.txt sorts first
+    time.sleep(1)
+    mouse.move(0, 0)
+    bad_capture = capture('invalid-load-empty')
+    box = (16, 16, 498, 290)
+    assert image_region(bad_capture, box) == image_region(clean_capture, box), 'Invalid load did not give an empty stage'
+    # The empty stage does not count as edited: leaving asks the short question only.
+    key(0x1B)
+    time.sleep(0.9)
+    click(320, 296)  # CANCEL of the plain leave prompt
+    time.sleep(0.9)
+    state(0x200)
+    click(568, 296)
+    time.sleep(1)
+    click(100, 128)  # probe.txt
+    time.sleep(1)
+    capture('probe-reloaded')
     # Invalid Windows device names fail without replacing the current file.
     name('CON')
     click(568, 320)
@@ -174,7 +190,7 @@ def exercise(process, hwnd, folder):
     click(568, 320)
     dismiss_notice('post-name-saved-popup')
     assert saved.read_text(encoding='utf-8') == expected
-    result['load_overwrite_and_invalid_preserves_draft'] = True
+    result['load_overwrite_and_invalid_loads_empty'] = True
 
     before = snapshot()
     start_trial(capture_ready=True)
@@ -260,6 +276,20 @@ def exercise(process, hwnd, folder):
         capture(trigger + '-editor-return')
     result['clear_death_click_return_and_persistent_restore'] = True
 
+    # Pausing during READY keeps the READY animation behind the menu, like a normal game.
+    key(0x74)
+    state(2)
+    deadline = time.monotonic() + 3
+    while u32(process, 0x4BAF20) != 2 and time.monotonic() < deadline:
+        time.sleep(0.02)
+    capture('ready-before-pause')
+    key(0x20)
+    assert u32(process, 0x421308) == 2
+    time.sleep(0.9)
+    capture('ready-pause')
+    click(320, 312)  # BACK TO EDITOR
+    state(0x200)
+    result['ready_pause_keeps_animation'] = True
     key(0x1B, repeats=3)
     time.sleep(0.9)
     click(320, 232)  # YES on the leave prompt

@@ -36,7 +36,7 @@ static size_t file_count, file_page;
 static int browsing;
 static int wait_for_release;
 static unsigned int navigation_keys;
-enum { MODAL_NONE, MODAL_ERROR, MODAL_PAUSE, MODAL_SAVED, MODAL_EXIT, MODAL_LEAVE, MODAL_UNSAVED };
+enum { MODAL_NONE, MODAL_ERROR, MODAL_PAUSE, MODAL_SAVED, MODAL_EXIT, MODAL_LEAVE, MODAL_UNSAVED, MODAL_RESUME };
 static int dirty, pending_action;
 enum { ACTION_LEAVE, ACTION_NEW, ACTION_LOAD };
 static const char *action_title="SAVE";
@@ -316,11 +316,11 @@ static void load_level(size_t index)
     if (fopen_s(&stream, path, "rb") != 0) { strcpy_s(notice,sizeof(notice),"FAIL: LOAD"); return; }
     int ok = level_read(stream, &draft, notice, sizeof(notice));
     fclose(stream);
-    if (ok) {
-        strcpy_s(level_name, sizeof(level_name), files[index]);
-        strcpy_s(notice, sizeof(notice), "LOADED");
-        dirty = 0;
-    }
+    /* Content that cannot be read simply opens as an empty stage. */
+    if (!ok) for (int i = 0; i < LEVEL_CELLS; ++i) draft.cells[i] = -1;
+    strcpy_s(level_name, sizeof(level_name), files[index]);
+    strcpy_s(notice, sizeof(notice), "LOADED");
+    dirty = 0;
     browsing = 0;
 }
 
@@ -362,6 +362,7 @@ void editor_open(void)
     for (int i=0;i<8;++i) ((GameDialog)0x0040b220)(i);
     reset_input();
     GI(0x00421308) = 0x200;
+    sound(12, 0);
 }
 
 static void describe_notice(int failed)
@@ -426,6 +427,7 @@ static void dismiss_modal(void)
 {
     if (modal==MODAL_PAUSE && audio_volume_open()) { audio_volume_close(); reset_input(); return; }
     if (modal_animation.phase==2) return;
+    if (modal==MODAL_RESUME) GI(0x004b8e88)=2;
     modal_animation.phase=2;
     reset_input(); sound(13,0);
 }
@@ -438,10 +440,104 @@ static void close_browser(size_t selection)
     reset_input(); wait_for_release=1; sound(13,0);
 }
 
+/* One unfinished time-trial run, kept in its own file beside the game. Every write ignores errors,
+   like the original record saving. */
+typedef struct {
+    char magic[8];
+    int version, valid;
+    char name[8];
+    int name_length, stage, total_ms, stage_ms, times[50], places[50], rank;
+} RunSave;
+static char run_path[MAX_PATH];
+static RunSave run;
+static int run_previous;
+
+static void run_write(const RunSave *value)
+{
+    HANDLE file=CreateFileA(run_path,GENERIC_WRITE,0,NULL,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,NULL);
+    DWORD written;
+    if (file==INVALID_HANDLE_VALUE) return;
+    WriteFile(file,value,sizeof(*value),&written,NULL);
+    CloseHandle(file);
+}
+
+static int run_read(RunSave *value)
+{
+    HANDLE file=CreateFileA(run_path,GENERIC_READ,FILE_SHARE_READ,NULL,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL);
+    DWORD count=0;
+    int ok=0;
+    if (file==INVALID_HANDLE_VALUE) return 0;
+    ok=ReadFile(file,value,sizeof(*value),&count,NULL) && count==sizeof(*value);
+    CloseHandle(file);
+    return ok && !memcmp(value->magic,"B130RUN",8) && value->version==1 && value->valid==1 &&
+           value->stage>=0 && value->stage<50 && value->name_length>=0 && value->name_length<=7 &&
+           value->total_ms>=0 && value->stage_ms>=0 && value->name[7]==0;
+}
+
+/* A cleared stage is saved as the next one, which is where the run would go on. */
+static void run_save(void)
+{
+    int state=GI(0x00421308), stage=GI(0x00425268);
+    RunSave value={"B130RUN",1,1};
+    memcpy(value.name,(const void *)0x00428f68,8); value.name[7]=0;
+    value.name_length=GI(0x0041d480); value.total_ms=GI(0x0041d47c);
+    memcpy(value.times,(const void *)0x004251a0,sizeof(value.times));
+    memcpy(value.places,(const void *)0x004b8ef4,sizeof(value.places));
+    value.rank=GI(0x0049d298);
+    if (state==4 && stage<49) { stage++; value.times[stage]=0; }
+    value.stage=stage; value.stage_ms=value.times[stage];
+    run_write(&value);
+}
+
+static int run_in_progress(void)
+{
+    int state=GI(0x00421308);
+    return !editing && !trial && GI(0x0049d284)==1 && (state&15)!=0;
+}
+
+void run_leave_save(void)
+{
+    if (run_in_progress()) run_save();
+}
+
+/* Called after every normal frame: a stage entry is a checkpoint, the ending closes the run. */
+static void run_watch(void)
+{
+    int state=GI(0x00421308);
+    if (!editing && !trial && GI(0x0049d284)==1) {
+        if (state==2 && run_previous!=2) run_save();
+        if (state==0x10 && run_previous!=0x10) { RunSave none={0}; run_write(&none); }
+    }
+    run_previous=state;
+}
+
+static void run_resume(void)
+{
+    memcpy((void *)0x00428f68,run.name,8);
+    GI(0x0041d480)=run.name_length; GI(0x0049d284)=1; GI(0x00425268)=run.stage;
+    memcpy((void *)0x004b8ef4,run.places,sizeof(run.places)); GI(0x0049d298)=run.rank;
+    ((GameStop)0x0040df10)(17); ((GameStop)0x0040df10)(14); sound(14,0);
+    ((GameVoid)0x004012d0)();
+    /* The stage starts over, but the clock goes on from where the run was left. */
+    ((int *)0x004251a0)[run.stage]=run.stage_ms; GI(0x0041d47c)=run.total_ms;
+    GI(0x004baf20)=0; GI(0x00428f70)=0; GI(0x00421308)=2;
+}
+
+/* Time trial was chosen on the mode dialog: offer the saved run before the name is asked. */
+static void run_offer(void)
+{
+    ((GameDialog)0x0040b220)(6);
+    GI(0x00421308)=0x40; GI(0x004290d0)=0;
+    ((GameStop)0x0040df10)(17);
+    modal=MODAL_RESUME;
+    begin_panel(&modal_animation); reset_input();
+    sound(12,0);
+}
+
 static void run_action(int action)
 {
     if (action==ACTION_LEAVE) leave_editor();
-    else if (action==ACTION_NEW) new_level();
+    else if (action==ACTION_NEW) { new_level(); sound(12,0); }
     else open_files();
 }
 
@@ -468,6 +564,7 @@ static void draw_modal(POINT cursor, int pressed)
     int compact=modal==MODAL_EXIT || modal==MODAL_LEAVE;
     int ready=modal==MODAL_PAUSE ? animated_panel(&modal_animation,136,152,368,240) :
         modal==MODAL_UNSAVED ? animated_panel(&modal_animation,176,136,288,224) :
+        modal==MODAL_RESUME ? animated_panel(&modal_animation,128,120,384,272) :
         animated_panel(&modal_animation,compact ? 208 : 112,152,compact ? 224 : 416,176);
     if (modal_animation.phase==3) { complete_modal(); return; }
     if (!ready) return;
@@ -486,6 +583,32 @@ static void draw_modal(POINT cursor, int pressed)
         centered(320,224,"YES",yes); centered(320,288,"CANCEL",cancel);
         if (pressed && yes) { modal=MODAL_NONE; leave_editor(); }
         else if (pressed && cancel) dismiss_modal();
+    } else if (modal==MODAL_RESUME) {
+        char line[40];
+        centered(320,136,"RESUME RUN?",2);
+        sprintf_s(line,sizeof(line),"NAME: %s",run.name); centered(320,176,line,0);
+        sprintf_s(line,sizeof(line),"STAGE: %02d / 50",run.stage+1); centered(320,200,line,0);
+        sprintf_s(line,sizeof(line),"TOTAL TIME: %02d:%02d.%02d",run.total_ms/60000,
+                  run.total_ms%60000/1000,run.total_ms%1000/10);
+        centered(320,224,line,0);
+        sprintf_s(line,sizeof(line),"STAGE TIME: %02d:%02d.%02d",run.stage_ms/60000,
+                  run.stage_ms%60000/1000,run.stage_ms%1000/10);
+        centered(320,248,line,0);
+        const char *labels[]={"CONTINUE","RESTART","CANCEL"};
+        for (int i=0;i<3;++i) {
+            int y=296+i*32, hover=hit(cursor,216,y,208,16);
+            centered(320,y,labels[i],hover);
+            if (!pressed || !hover) continue;
+            if (i==2) { dismiss_modal(); return; }
+            modal=MODAL_NONE;
+            if (i==0) run_resume();
+            else {
+                RunSave none={0};
+                run_write(&none);
+                GI(0x004baf20)=0; GI(0x00421308)=0x80;
+            }
+            return;
+        }
     } else if (modal==MODAL_UNSAVED) {
         centered(320,152,"UNSAVED CHANGES",2);
         centered(320,184,"SAVE BEFORE",0);
@@ -705,7 +828,7 @@ static void __cdecl draw_trial(void);
 
 static void __cdecl trial_clear(void);
 
-/* Like the original frame, keep the clear/game-over animation behind the pause. */
+/* Like the original frame, keep the READY, clear and game-over animations behind the pause. */
 static void draw_result_animation(DWORD elapsed)
 {
     int state=GI(0x00421308);
@@ -714,13 +837,17 @@ static void draw_result_animation(DWORD elapsed)
         if (GI(0x004baf24)>0x32) { GI(0x004baf24)=0; GI(0x00428f70)=GI(0x00428f70)!=1; }
         trial_clear();
     } else if (state==8) ((GameVoid)0x00405770)();
+    else if (state==2) ((GameVoid)0x00404af0)();
 }
 
 static int __cdecl frame(void)
 {
-    if (!editing && modal!=MODAL_PAUSE && modal!=MODAL_EXIT) {
+    if (!editing && !trial && !modal && GI(0x00421308)==0x80 && GI(0x0049d284)==1 && run_read(&run))
+        run_offer();
+    if (!editing && modal!=MODAL_PAUSE && modal!=MODAL_EXIT && modal!=MODAL_RESUME) {
         int result = ((GameFrame)0x00407fa0)();
         if (trial) GI(0x0041d47c)=saved.elapsed;
+        run_watch();
         return result;
     }
     DWORD now = GetTickCount();
@@ -733,7 +860,7 @@ static int __cdecl frame(void)
     else {
         ((GameVoid)0x004025a0)();
         fill(0,0,640,480,255);
-        if (modal==MODAL_EXIT) draw_title();
+        if (modal==MODAL_EXIT || modal==MODAL_RESUME) draw_title();
         else { draw_trial(); draw_result_animation(elapsed); }
         POINT cursor={-1,-1};
         (*(GameCursor *)0x00419114)(&cursor);
@@ -787,7 +914,7 @@ static void __cdecl start_stage(void)
 
 static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
 {
-    if (message == WM_CLOSE || message == WM_DESTROY) finish_trial("");
+    if (message == WM_CLOSE || message == WM_DESTROY) { run_leave_save(); finish_trial(""); }
     if (message == WM_KILLFOCUS) { reset_input(); navigation_keys=0; right_return=0; }
     unsigned int key=wparam==VK_ESCAPE ? 1u : wparam==VK_F5 ? 2u : 0u;
     if (key && message==WM_KEYUP) navigation_keys &= ~key;
@@ -891,6 +1018,7 @@ BOOL editor_install(const char *directory)
 {
     if (strlen(directory)+8 >= MAX_PATH) return FALSE;
     sprintf_s(custom_directory,MAX_PATH,"%scustom",directory);
+    sprintf_s(run_path,MAX_PATH,"%sblock130-run.sav",directory);
     CreateDirectoryA(custom_directory,NULL);
     if (!hook_call(0x0040900a,0x00407fa0,(uintptr_t)frame)) return FALSE;
     if (!hook_call(0x00408431,0x00405a60,(uintptr_t)draw_title)) return FALSE;

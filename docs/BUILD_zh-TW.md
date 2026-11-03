@@ -63,7 +63,7 @@ python .\tests\verify_sound_packs.py --work-dir .\obj\verify\sound-packs
 python .\tests\verify_editor.py --work-dir .\obj\verify\editor
 ```
 
-編輯器探測檢查啟動建目錄、每種可選物件、擦除、儲存與取代、載入與無效載入保留草稿、原生方塊記錄、發球、ESC 返回、過關與死亡返回，以及持久記憶體還原。測試以缺少音效資產保持靜音。`test_level_file.c` 另以標準 C 測試文字解析與輸出。
+編輯器探測檢查啟動建目錄、每種可選物件、擦除、儲存與取代、載入與無法讀取的檔案以空白關卡開啟、原生方塊記錄、發球、ESC 返回、過關與死亡返回，以及持久記憶體還原。測試以缺少音效資產保持靜音。`test_level_file.c` 另以標準 C 測試文字解析與輸出。
 
 以靜音音效資料檢查主畫面與原有選單返回導覽：
 

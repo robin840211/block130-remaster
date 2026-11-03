@@ -299,6 +299,7 @@ static void __cdecl draw_pause(void)
             ((void (__cdecl *)(void))0x004012d0)();
             GAME_INT(0x00421308) = 2;
         } else if (i == 1) {
+            run_leave_save();
             GAME_INT(0x004baf20) = 0;
             GAME_INT(0x00428f70) = 0;
             GAME_INT(0x00421308) = 0x40;

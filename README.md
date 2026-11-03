@@ -23,6 +23,8 @@ The game opens in a 960×720 window. Drag a window edge to resize it.
 
 TIME TRIAL MODE contains 50 stages and ranks your total completion time. Complete all stages to unlock stage selection in FREE MODE.
 
+A TIME TRIAL run in progress is remembered in `block130-run.sav` beside the game. It is saved each time a stage begins, and again when you leave through END GAME or close the window. The next time you choose TIME TRIAL MODE, a **RESUME RUN?** window shows the name, stage, total time and time spent on the current stage: **CONTINUE** restarts that stage with the clock where you left it, **RESTART** forgets the run and goes on to name entry, and **CANCEL** returns to MODE SELECT. Finishing all 50 stages ends the run. Only a completed run reaches the ranking, and FREE MODE keeps no progress.
+
 OPTIONS provides volume adjustment, record reset, fragment effects, and sound pack selection.
 
 Drag the slider in **ADJUST VOLUME** between MIN and MAX. **BGM** switches background music on or off; **SE** switches sound effects on or off. These settings are saved automatically. Every **PAUSE** menu (regular play, FREE MODE stage select and editor trials) has an **ADJUST VOLUME** item that opens this same window; ESC, right-click or **CLOSE** returns to the pause menu.
@@ -43,14 +45,14 @@ Choose **LEVEL EDITOR** on the title screen. Select an object on the right, then
 | NEW | Create an empty stage; asks first if the current stage has unsaved edits |
 | NAME | Enter a filename using letters, digits, underscores, or hyphens, up to 24 characters |
 | SAVE | Save the stage; an existing file with the same name is updated |
-| LOAD | Select a saved stage; use PREV/NEXT to change pages. Asks about unsaved edits before showing the list, and nothing is replaced until you pick a stage |
+| LOAD | Select a saved stage; use PREV/NEXT to change pages. Asks about unsaved edits before showing the list, and nothing is replaced until you pick a stage. A file whose content cannot be read opens as an empty stage |
 | TEST / F5 | Try the current stage |
 | ESC during a trial | Open TRY AGAIN / BACK TO EDITOR / CANCEL |
 | BACK / ESC while editing | Ask before returning to the title screen |
 
 Leaving always asks first. NEW and LOAD ask the same way (SAVE, DISCARD or CANCEL) when the stage has unsaved edits. For leaving, if the stage has edits that are not saved, **SAVE** writes it and leaves (a failed save stays in the editor with the message), **DISCARD** leaves without saving, and **CANCEL** returns to the editor; otherwise choose **YES** or **CANCEL**. Leaving clears the stage, name and selected bricks, so the next visit starts with an empty editor.
 
-Trials begin with READY/GO. Clearing the stage or running out of balls plays the result animation and stays on it; press ESC or any key (not a mouse button) to open the menu, so extra clicks cannot send you back to editing. A stage needs at least one breakable object.
+Trials begin with READY/GO, and the READY animation stays on screen behind the pause menu. Clearing the stage or running out of balls plays the result animation and stays on it; press ESC or any key (not a mouse button) to open the menu, so extra clicks cannot send you back to editing. A stage needs at least one breakable object.
 
 In the pause menu, **TRY AGAIN** restarts the trial, **BACK TO EDITOR** returns to editing, and **CANCEL** resumes the trial. ESC or right-click closes the menu.
 
@@ -60,14 +62,13 @@ On the title screen, the **EXIT GAME** item or ESC opens **EXIT GAME?**. Choose 
 
 ESC returns from RANKING to the title screen, and from name entry to MODE SELECT.
 
-Custom stages are stored in `bin\custom`, which is created at startup. Share a stage's `.txt` file; the recipient can put it in their own `custom` directory and open it with LOAD.
+Custom stages are stored in `bin\custom`, which is created at startup. LOAD lists `.txt` files whose names use only letters, digits, underscores and hyphens (up to 24 characters); other files are not shown. Share a stage's `.txt` file; the recipient can put it in their own `custom` directory and open it with LOAD.
 
 | Message | Action |
 | --- | --- |
 | STAGE SAVED | The file name and its location are shown; close the dialog and continue editing |
 | LOADED | The stage is ready |
-| SAVE / TEST / LOAD FAILED: NO BREAKABLE BLOCK | Add a breakable object |
-| SAVE / TEST / LOAD FAILED: NOT A VALID STAGE FILE | Check the stage file or obtain another copy |
+| SAVE / TEST FAILED: NO BREAKABLE BLOCK | Add a breakable object |
 | SAVE FAILED: THE NAME CANNOT BE USED | Choose another filename, such as `my_level` |
 | SAVE / LOAD FAILED: THE FILE COULD NOT BE WRITTEN / READ | Check read/write access to the `custom` directory and file |
 | THE CUSTOM FOLDER IS MISSING | Create a `custom` directory in the game directory |
