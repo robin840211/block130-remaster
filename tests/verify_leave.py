@@ -102,6 +102,42 @@ def exercise(process, hwnd, folder):
     enter_editor()
     assert same(grab('after-save'), clean), 'Editor state survived a saved leave'
 
+    # NEW and LOAD ask first only when the stage changed since its last save or load.
+    click(568, 264, .9)
+    assert same(grab('new-clean'), clean), 'NEW on an unchanged stage opened a prompt'
+    click(568, 296, .9)  # LOAD lists the stages at once
+    assert not same(grab('load-clean'), clean)
+    click(360, 392, .9)  # CANCEL
+    assert same(grab('browser-closed'), clean)
+    click(32, 24)
+    edited = grab('edited-for-new')
+    click(568, 264, .9)
+    new_prompt = grab('new-prompt')
+    assert not same(new_prompt, edited, UNSAVED_BOX)
+    click(320, 304, .9)  # CANCEL
+    assert same(grab('new-cancel'), edited), 'CANCEL lost the edit'
+    click(568, 264, .9)
+    click(320, 272, .9)  # DISCARD
+    assert same(grab('new-discard'), clean), 'NEW did not clear after DISCARD'
+    click(32, 24)
+    edited = grab('edited-for-load')
+    click(568, 296, .9)
+    load_prompt = grab('load-prompt')
+    assert not same(load_prompt, new_prompt, UNSAVED_BOX) and not same(load_prompt, edited, UNSAVED_BOX)
+    click(320, 304, .9)  # CANCEL
+    assert same(grab('load-cancel'), edited), 'CANCEL lost the edit before LOAD'
+    click(568, 296, .9)
+    click(320, 272, 1.2)  # DISCARD, then the list opens
+    listing = grab('load-listing')
+    assert not same(listing, edited)
+    click(100, 104, 1.2)  # kept.txt
+    loaded = grab('loaded')
+    assert not same(loaded, clean)
+    key()
+    time.sleep(.9)
+    assert same(grab('leave-after-load'), leave_prompt, LEAVE_BOX), 'Loading left the stage marked as changed'
+    click(320, 296, .9)  # CANCEL
+
     # SAVE that fails keeps the editor and the work.
     click(32, 24)
     click(100, 448)

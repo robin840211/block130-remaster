@@ -40,17 +40,17 @@ Choose **LEVEL EDITOR** on the title screen. Select an object on the right, then
 
 | Control | Action |
 | --- | --- |
-| NEW | Create an empty stage |
+| NEW | Create an empty stage; asks first if the current stage has unsaved edits |
 | NAME | Enter a filename using letters, digits, underscores, or hyphens, up to 24 characters |
 | SAVE | Save the stage; an existing file with the same name is updated |
-| LOAD | Select a saved stage; use PREV/NEXT to change pages |
+| LOAD | Select a saved stage; use PREV/NEXT to change pages. Asks about unsaved edits before showing the list, and nothing is replaced until you pick a stage |
 | TEST / F5 | Try the current stage |
 | ESC during a trial | Open TRY AGAIN / BACK TO EDITOR / CANCEL |
 | BACK / ESC while editing | Ask before returning to the title screen |
 
-Leaving always asks first. If the stage has edits that are not saved, **SAVE** writes it and leaves (a failed save stays in the editor with the message), **DISCARD** leaves without saving, and **CANCEL** returns to the editor; otherwise choose **YES** or **CANCEL**. Leaving clears the stage, name and selected bricks, so the next visit starts with an empty editor.
+Leaving always asks first. NEW and LOAD ask the same way (SAVE, DISCARD or CANCEL) when the stage has unsaved edits. For leaving, if the stage has edits that are not saved, **SAVE** writes it and leaves (a failed save stays in the editor with the message), **DISCARD** leaves without saving, and **CANCEL** returns to the editor; otherwise choose **YES** or **CANCEL**. Leaving clears the stage, name and selected bricks, so the next visit starts with an empty editor.
 
-Trials begin with READY/GO. Clearing the stage or running out of balls plays the result animation; click to return to the editor. A stage needs at least one breakable object.
+Trials begin with READY/GO. Clearing the stage or running out of balls plays the result animation and stays on it; press ESC or any key (not a mouse button) to open the menu, so extra clicks cannot send you back to editing. A stage needs at least one breakable object.
 
 In the pause menu, **TRY AGAIN** restarts the trial, **BACK TO EDITOR** returns to editing, and **CANCEL** resumes the trial. ESC or right-click closes the menu.
 
@@ -64,10 +64,10 @@ Custom stages are stored in `bin\custom`, which is created at startup. Share a s
 
 | Message | Action |
 | --- | --- |
-| SAVED | Close the dialog and continue editing |
+| STAGE SAVED | The file name and its location are shown; close the dialog and continue editing |
 | LOADED | The stage is ready |
-| FAIL: ADD BREAKABLE BLOCK | Add a breakable object |
-| FAIL: INVALID FORMAT / INVALID BLOCK | Check the stage file or obtain another copy |
-| FAIL: INVALID NAME | Choose another filename, such as `my_level` |
-| FAIL: SAVE / LOAD | Check read/write access to the `custom` directory and file |
-| FAIL: CUSTOM FOLDER | Create a `custom` directory in the game directory |
+| SAVE / TEST / LOAD FAILED: NO BREAKABLE BLOCK | Add a breakable object |
+| SAVE / TEST / LOAD FAILED: NOT A VALID STAGE FILE | Check the stage file or obtain another copy |
+| SAVE FAILED: THE NAME CANNOT BE USED | Choose another filename, such as `my_level` |
+| SAVE / LOAD FAILED: THE FILE COULD NOT BE WRITTEN / READ | Check read/write access to the `custom` directory and file |
+| THE CUSTOM FOLDER IS MISSING | Create a `custom` directory in the game directory |

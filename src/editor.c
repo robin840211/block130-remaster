@@ -37,9 +37,11 @@ static int browsing;
 static int wait_for_release;
 static unsigned int navigation_keys;
 enum { MODAL_NONE, MODAL_ERROR, MODAL_PAUSE, MODAL_SAVED, MODAL_EXIT, MODAL_LEAVE, MODAL_UNSAVED };
-static int dirty;
+static int dirty, pending_action;
+enum { ACTION_LEAVE, ACTION_NEW, ACTION_LOAD };
+static const char *action_title="SAVE";
 static int modal, title_was_down, right_return;
-static char error_message[64];
+static char error_title[24], error_lines[2][40];
 static POINT pause_cursor;
 typedef struct {
     int x, y, width, height, state, padding;
@@ -182,6 +184,7 @@ static int solid(int type) { return type >= 0 && (type < 12 || type > 15); }
 
 static void start_trial(void)
 {
+    action_title = "TEST";
     if (!level_validate(&draft, notice, sizeof(notice))) return;
     snapshot();
     stop_audio();
@@ -259,6 +262,7 @@ static int level_path(char *path, const char *name)
 static void save_level(void)
 {
     char path[MAX_PATH], temporary[MAX_PATH];
+    action_title = "SAVE";
     if (!level_path(path, level_name) || !level_validate(&draft, notice, sizeof(notice))) return;
     if (!GetTempFileNameA(custom_directory, "B13", 0, temporary)) {
         strcpy_s(notice, sizeof(notice), "FAIL: SAVE"); return;
@@ -306,6 +310,7 @@ static void open_files(void)
 static void load_level(size_t index)
 {
     char path[MAX_PATH];
+    action_title = "LOAD";
     if (index >= file_count || !level_path(path, files[index])) return;
     FILE *stream = NULL;
     if (fopen_s(&stream, path, "rb") != 0) { strcpy_s(notice,sizeof(notice),"FAIL: LOAD"); return; }
@@ -359,11 +364,41 @@ void editor_open(void)
     GI(0x00421308) = 0x200;
 }
 
+static void describe_notice(int failed)
+{
+    if (!failed) {
+        strcpy_s(error_title,sizeof(error_title),"STAGE SAVED");
+        sprintf_s(error_lines[0],sizeof(error_lines[0]),"%s.txt",level_name);
+        strcpy_s(error_lines[1],sizeof(error_lines[1]),"SAVED IN THE CUSTOM FOLDER");
+        return;
+    }
+    static const struct { const char *code, *first, *second; } reasons[] = {
+        {"ADD BREAKABLE BLOCK","NO BREAKABLE BLOCK YET","ADD AT LEAST ONE AND TRY AGAIN"},
+        {"INVALID NAME","THE NAME CANNOT BE USED","USE LETTERS DIGITS _ AND -"},
+        {"INVALID FORMAT","THIS IS NOT A VALID STAGE FILE","TRY ANOTHER FILE"},
+        {"INVALID BLOCK","THIS IS NOT A VALID STAGE FILE","TRY ANOTHER FILE"},
+        {"CUSTOM FOLDER","THE CUSTOM FOLDER IS MISSING","CREATE IT NEXT TO THE GAME"},
+        {"SAVE","THE FILE COULD NOT BE WRITTEN","CHECK THE CUSTOM FOLDER"},
+        {"LOAD","THE FILE COULD NOT BE READ","CHECK THE CUSTOM FOLDER"},
+        {"READ","THE FILE COULD NOT BE READ","CHECK THE CUSTOM FOLDER"},
+        {"WRITE","THE FILE COULD NOT BE WRITTEN","CHECK THE CUSTOM FOLDER"},
+    };
+    sprintf_s(error_title,sizeof(error_title),"%s FAILED",action_title);
+    error_lines[0][0]=error_lines[1][0]=0;
+    for (size_t i=0;i<sizeof(reasons)/sizeof(*reasons);++i)
+        if (!strcmp(notice+6,reasons[i].code)) {
+            strcpy_s(error_lines[0],sizeof(error_lines[0]),reasons[i].first);
+            strcpy_s(error_lines[1],sizeof(error_lines[1]),reasons[i].second);
+            return;
+        }
+    strcpy_s(error_lines[0],sizeof(error_lines[0]),notice+6);
+}
+
 static void show_notice(void)
 {
     int failed=strncmp(notice,"FAIL:",5)==0;
     if (!failed && strcmp(notice,"SAVED")) return;
-    strcpy_s(error_message,sizeof(error_message),failed ? notice+6 : level_name);
+    describe_notice(failed);
     notice[0]=0; modal=failed ? MODAL_ERROR : MODAL_SAVED; name_focus=0;
     begin_panel(&modal_animation);
     reset_input(); wait_for_release=1;
@@ -402,11 +437,21 @@ static void close_browser(size_t selection)
     reset_input(); wait_for_release=1; sound(13,0);
 }
 
-static void request_leave(void)
+static void run_action(int action)
 {
+    if (action==ACTION_LEAVE) leave_editor();
+    else if (action==ACTION_NEW) new_level();
+    else open_files();
+}
+
+/* Leaving, NEW and LOAD only discard the stage after the player has chosen. */
+static void request_action(int action)
+{
+    if (action!=ACTION_LEAVE && !dirty) { run_action(action); return; }
+    pending_action=action;
     modal=dirty ? MODAL_UNSAVED : MODAL_LEAVE;
     begin_panel(&modal_animation); reset_input();
-    navigation_keys|=1u; sound(12,0);
+    sound(12,0);
 }
 
 static void open_exit(void)
@@ -441,7 +486,8 @@ static void draw_modal(POINT cursor, int pressed)
         else if (pressed && cancel) dismiss_modal();
     } else if (modal==MODAL_UNSAVED) {
         centered(320,152,"UNSAVED CHANGES",2);
-        centered(320,184,"SAVE BEFORE LEAVING?",0);
+        centered(320,184,pending_action==ACTION_NEW ? "SAVE BEFORE STARTING NEW?" :
+                         pending_action==ACTION_LOAD ? "SAVE BEFORE LOADING?" : "SAVE BEFORE LEAVING?",0);
         const char *labels[]={"SAVE","DISCARD","CANCEL"};
         for (int i=0;i<3;++i) {
             int y=232+i*32, hover=hit(cursor,216,y,208,16);
@@ -451,13 +497,15 @@ static void draw_modal(POINT cursor, int pressed)
             if (i==0) {
                 save_level();
                 if (strcmp(notice,"SAVED")) { modal=MODAL_NONE; show_notice(); return; }
+                notice[0]=0;
             }
-            modal=MODAL_NONE; leave_editor();
+            modal=MODAL_NONE; run_action(pending_action);
             return;
         }
     } else if (modal==MODAL_ERROR || modal==MODAL_SAVED) {
-        centered(320,160,modal==MODAL_ERROR ? "FAIL" : "SAVED",2);
-        centered(320,216,error_message,0);
+        centered(320,160,error_title,2);
+        centered(320,208,error_lines[0],0);
+        centered(320,232,error_lines[1],0);
         int hover=hit(cursor,144,288,352,16);
         centered(320,288,"OK",hover);
         if (pressed && hover) dismiss_modal();
@@ -565,11 +613,11 @@ static void draw_editor(void)
         centered(568,y,labels[i],hover);
         if (pressed && hover) {
             name_focus = 0;
-            if (i == 0) new_level();
-            if (i == 1) open_files();
+            if (i == 0) request_action(ACTION_NEW);
+            if (i == 1) request_action(ACTION_LOAD);
             if (i == 2) save_level();
             if (i == 3) start_trial();
-            if (i == 4) request_leave();
+            if (i == 4) request_action(ACTION_LEAVE);
         }
     }
     if (!browsing && !modal && pressed && hit(cursor,16,440,480,18)) { name_focus=replace_name=1; }
@@ -648,6 +696,19 @@ static void __cdecl draw_title(void)
 
 static void __cdecl draw_trial(void);
 
+static void __cdecl trial_clear(void);
+
+/* Like the original frame, keep the clear/game-over animation behind the pause. */
+static void draw_result_animation(DWORD elapsed)
+{
+    int state=GI(0x00421308);
+    if (state==4) {
+        GI(0x004baf24)+=(int)elapsed;
+        if (GI(0x004baf24)>0x32) { GI(0x004baf24)=0; GI(0x00428f70)=GI(0x00428f70)!=1; }
+        trial_clear();
+    } else if (state==8) ((GameVoid)0x00405770)();
+}
+
 static int __cdecl frame(void)
 {
     if (!editing && modal!=MODAL_PAUSE && modal!=MODAL_EXIT) {
@@ -657,14 +718,16 @@ static int __cdecl frame(void)
     }
     DWORD now = GetTickCount();
     int index = GI(0x0041ce50);
-    ((DWORD *)0x0049f6ac)[index] = now - (DWORD)GI(0x00428f60);
+    DWORD elapsed = now - (DWORD)GI(0x00428f60);
+    ((DWORD *)0x0049f6ac)[index] = elapsed;
     GI(0x00428f60) = (int)now;
     GI(0x0041ce50) = (index + 1) % 2000;
     if (editing) draw_editor();
     else {
         ((GameVoid)0x004025a0)();
         fill(0,0,640,480,255);
-        if (modal==MODAL_EXIT) draw_title(); else draw_trial();
+        if (modal==MODAL_EXIT) draw_title();
+        else { draw_trial(); draw_result_animation(elapsed); }
         POINT cursor={-1,-1};
         (*(GameCursor *)0x00419114)(&cursor);
         int pressed=left_down && !was_down;
@@ -698,13 +761,21 @@ static void __cdecl trial_clear(void)
 
 static void __cdecl result_prompt(int x,int y,const char *value,int style)
 {
-    if (trial) centered(256,y,"CLICK TO RETURN TO EDITOR",style);
+    if (trial) centered(256,y,"PRESS ANY KEY FOR MENU",style);
     else text(x,y,value,style);
 }
 
 static void __cdecl result_record(int x,int y,const char *value,int style)
 {
     if (!trial) text(x,y,value,style);
+}
+
+static void __cdecl start_stage(void)
+{
+    if (GI(0x0041ce54)==0 && !strcmp((const char *)0x00428f68,"BLOCK")) {
+        GI(0x0041ce54)=1; GI(0x0049d284)=2;
+    }
+    ((GameVoid)0x004012d0)();
 }
 
 static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
@@ -739,10 +810,7 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LP
             if (GI(0x004b8da8)==1) pause_trial();
             return 0;
         }
-        if (message==WM_LBUTTONDOWN && (GI(0x00421308)==4 || GI(0x00421308)==8)) {
-            if (GI(0x004baf20)!=0) finish_trial("");
-            return 0;
-        }
+        if (message==WM_LBUTTONDOWN && (GI(0x00421308)==4 || GI(0x00421308)==8)) return 0;
     }
     if (editing) {
         if (message == WM_LBUTTONDOWN) { left_down=1; return 0; }
@@ -753,7 +821,7 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LP
         if (message == WM_KEYDOWN) {
             if (wparam == VK_ESCAPE) {
                 if (browsing) close_browser((size_t)-1);
-                else request_leave();
+                else request_action(ACTION_LEAVE);
             }
             else if (wparam == VK_F5 && !browsing) start_trial();
             else if (wparam == VK_RETURN) name_focus=0;
@@ -821,6 +889,7 @@ BOOL editor_install(const char *directory)
     if (!hook_call(0x00408431,0x00405a60,(uintptr_t)draw_title)) return FALSE;
     if (!hook_call(0x00405dea,0x004026c0,(uintptr_t)draw_title_version)) return FALSE;
     if (!hook_call(0x00408266,0x004050a0,(uintptr_t)trial_clear)) return FALSE;
+    if (!hook_call(0x0040b701,0x004012d0,(uintptr_t)start_stage)) return FALSE;
     if (!hook_call(0x00405516,0x004026c0,(uintptr_t)result_prompt)) return FALSE;
     if (!hook_call(0x00405a49,0x004026c0,(uintptr_t)result_prompt)) return FALSE;
     if (!hook_call(0x00405564,0x004026c0,(uintptr_t)result_record)) return FALSE;

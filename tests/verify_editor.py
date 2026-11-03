@@ -150,6 +150,8 @@ def exercise(process, hwnd, folder):
     click(480, 424)
     name('probe')
     click(568, 296)  # LOAD
+    capture('load-prompt')
+    click(320, 272)  # DISCARD the unsaved stage
     capture('browser')
     click(100, 104)
     loaded_capture = capture('editor-loaded')
@@ -247,6 +249,11 @@ def exercise(process, hwnd, folder):
         check_trial_persistent(before)
         capture(trigger + '-original-animation')
         click(320, 240)
+        assert u32(process, 0x421308) == result_state, (trigger, 'click returned to the editor')
+        capture(trigger + '-click-ignored')
+        key(0x20)  # any key opens the menu over the result animation
+        capture(trigger + '-pause-over-animation')
+        click(320, 312)  # BACK TO EDITOR
         state(0x200)
         assert snapshot() == before, (trigger, 'persistent snapshot was not restored')
         assert saved.read_text(encoding='utf-8') == expected

@@ -40,7 +40,7 @@ OPTIONS 可調整音量、重設紀錄、開關碎片效果與切換音效包。
 
 | 操作 | 功能 |
 | --- | --- |
-| NEW | 建立空白關卡 |
+| NEW | 建立空白關卡；目前關卡有未儲存的修改時會先詢問 |
 | NAME | 點選後輸入檔名，可用英文字母、數字、底線與連字號，最多 24 字元 |
 | SAVE | 儲存關卡；同名檔案會更新 |
 | LOAD | 選擇已儲存的關卡，使用 PREV／NEXT 翻頁 |
@@ -48,9 +48,9 @@ OPTIONS 可調整音量、重設紀錄、開關碎片效果與切換音效包。
 | 試玩時按 ESC | 開啟 TRY AGAIN／BACK TO EDITOR／CANCEL 選單 |
 | BACK／編輯時按 ESC | 先詢問再回到主畫面 |
 
-離開時一律先詢問。若關卡有未儲存的修改，**SAVE** 儲存後離開（儲存失敗時會顯示訊息並留在編輯器），**DISCARD** 不儲存直接離開，**CANCEL** 回到編輯器；沒有修改時則選 **YES** 或 **CANCEL**。離開後會清除關卡、名稱與選取的磚塊，下次進入是空白編輯器。
+離開時一律先詢問；NEW 與 LOAD 在關卡有未儲存修改時也以同樣方式（SAVE、DISCARD、CANCEL）詢問，LOAD 在顯示清單前詢問，選定關卡之前不會取代目前內容。離開時，若關卡有未儲存的修改，**SAVE** 儲存後離開（儲存失敗時會顯示訊息並留在編輯器），**DISCARD** 不儲存直接離開，**CANCEL** 回到編輯器；沒有修改時則選 **YES** 或 **CANCEL**。離開後會清除關卡、名稱與選取的磚塊，下次進入是空白編輯器。
 
-試玩以 READY／GO 開始。過關或用完球後會顯示結束動畫，點擊畫面返回編輯器。關卡至少需放置一個可破壞物件。
+試玩以 READY／GO 開始。過關或用完球後會顯示結束動畫，停留在結果動畫，按 ESC 或任意鍵（滑鼠按鍵除外）開啟選單，避免連點時瞬間返回編輯。關卡至少需放置一個可破壞物件。
 
 暫停選單的 **TRY AGAIN** 重新試玩，**BACK TO EDITOR** 返回編輯器，**CANCEL** 繼續試玩。ESC 或右鍵可關閉選單。
 
@@ -64,10 +64,10 @@ RANKING 按 ESC 回主畫面；輸入名稱時按 ESC 回 MODE SELECT。
 
 | 畫面訊息 | 處理方式 |
 | --- | --- |
-| SAVED | 儲存完成，關閉提示後繼續編輯 |
+| STAGE SAVED | 顯示檔名與存放位置，關閉提示後繼續編輯 |
 | LOADED | 載入完成 |
-| FAIL: ADD BREAKABLE BLOCK | 加入可破壞的物件 |
-| FAIL: INVALID FORMAT／INVALID BLOCK | 檢查關卡檔案內容，或重新取得檔案 |
-| FAIL: INVALID NAME | 更換檔名，例如 `my_level` |
-| FAIL: SAVE／LOAD | 確認 `custom` 資料夾與檔案可讀寫 |
-| FAIL: CUSTOM FOLDER | 在遊戲目錄建立 `custom` 資料夾 |
+| SAVE／TEST／LOAD FAILED: NO BREAKABLE BLOCK | 加入可破壞的物件 |
+| SAVE／TEST／LOAD FAILED: NOT A VALID STAGE FILE | 檢查關卡檔案內容，或重新取得檔案 |
+| SAVE FAILED: THE NAME CANNOT BE USED | 更換檔名，例如 `my_level` |
+| SAVE／LOAD FAILED: THE FILE COULD NOT BE WRITTEN／READ | 確認 `custom` 資料夾與檔案可讀寫 |
+| THE CUSTOM FOLDER IS MISSING | 在遊戲目錄建立 `custom` 資料夾 |
