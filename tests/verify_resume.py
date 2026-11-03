@@ -76,8 +76,10 @@ def exercise(process, hwnd, folder):
     result['end_game_saves'] = True
 
     # CANCEL goes back to the mode dialog and keeps the save.
+    phase = u32(process, 0x4baf20)
     time_trial()
     assert u32(process, 0x421308) == 0x40
+    assert phase and u32(process, 0x4baf20) == phase, 'The title was set up again behind the prompt'
     prompt = grab('resume-prompt')
     time.sleep(.3)
     click(320, 368, 1.0)

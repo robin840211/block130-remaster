@@ -524,11 +524,14 @@ static void run_resume(void)
 }
 
 /* Time trial was chosen on the mode dialog: offer the saved run before the name is asked. */
+static int title_phase=1, title_timer;
+
 static void run_offer(void)
 {
     ((GameDialog)0x0040b220)(6);
+    /* Put the title back as it was when TIME TRIAL was clicked, so it is not set up (and heard) again. */
     GI(0x00421308)=0x40; GI(0x004290d0)=0;
-    ((GameStop)0x0040df10)(17);
+    GI(0x004baf20)=title_phase; GI(0x004baf24)=title_timer;
     modal=MODAL_RESUME;
     begin_panel(&modal_animation); reset_input();
     sound(12,0);
@@ -842,6 +845,9 @@ static void draw_result_animation(DWORD elapsed)
 
 static int __cdecl frame(void)
 {
+    if (!editing && !trial && !modal && GI(0x00421308)==0x40) {
+        title_phase=GI(0x004baf20); title_timer=GI(0x004baf24);
+    }
     if (!editing && !trial && !modal && GI(0x00421308)==0x80 && GI(0x0049d284)==1 && run_read(&run))
         run_offer();
     if (!editing && modal!=MODAL_PAUSE && modal!=MODAL_EXIT && modal!=MODAL_RESUME) {
@@ -861,8 +867,6 @@ static int __cdecl frame(void)
         ((GameVoid)0x004025a0)();
         fill(0,0,640,480,255);
         if (modal==MODAL_EXIT || modal==MODAL_RESUME) draw_title();
-        /* The title was already heard; drawing it behind the prompt must not replay its sound. */
-        if (modal==MODAL_RESUME) ((GameStop)0x0040df10)(1);
         else { draw_trial(); draw_result_animation(elapsed); }
         POINT cursor={-1,-1};
         (*(GameCursor *)0x00419114)(&cursor);
