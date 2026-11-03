@@ -283,17 +283,17 @@ def exercise(process, hwnd, folder):
     assert u32(process, 0x4b8e50) == 2, 'Native FREE pause did not open'
     capture('free-pause-preview-audio')
     free_before = volumes.all()
-    click(488, 232)
+    click(484, 256)
     free_off = volumes.all()
     for slot in free_before:
         assert free_off[slot] == (free_before[slot] if slot in BGM else -10000)
-    click(488, 232)
+    click(484, 256)
     assert volumes.all() == free_before
-    click(416, 168)
+    click(412, 192)
     assert master() == 0
-    click(548, 168)
+    click(540, 192)
     assert master() == 128
-    click(312, 408, 0.9)
+    click(176, 408, 0.9)
     assert u32(process, 0x4b8e50) == 1 and u32(process, 0x421308) == 1
     put(process, 0x49d284, struct.pack('<I', 1))
     key()

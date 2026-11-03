@@ -295,14 +295,21 @@ static void __cdecl draw_freepause(void)
     int pressed = down && !freepause_previous_down;
     freepause_previous_down = down;
     GAME_INT(0x004b8e40) = 2;
-    GAME_INT(0x004b8e48) = 74;
+    GAME_INT(0x004b8e48) = 40;
     original_freepause();
-    if (GAME_INT(0x004b8e50) != 2 ||
-        *(double *)0x004b8e58 < 288.0 || *(double *)0x004b8e60 < 208.0) return;
+    /* The stage panel keeps its original layout on the left; its volume panel
+       is a native dialog (slot 1) that opens and closes together with it. */
+    int pause_state = GAME_INT(0x004b8e50);
+    if (pause_state == 2 && GAME_INT(0x004b8d70) == 1) GAME_INT(0x004b8d70) = 2;
+    if (pause_state == 4 && GAME_INT(0x004b8d70) == 2) GAME_INT(0x004b8d70) = 4;
+    int side_state = GAME_INT(0x004b8d70);
+    if (side_state != 2 && side_state != 4) return;
+    int ready = dialog_frame(1, 43, 7, 35, 13);
+    if (!ready) return;
     POINT cursor = {-1, -1};
     (*(CursorPosition *)0x00419114)(&cursor);
-    draw_centered(488, 128, "ADJUST VOLUME", 0);
-    audio_draw_controls(488, 160, &cursor, down, pressed);
+    draw_centered(484, 136, "ADJUST VOLUME", 2);
+    audio_draw_controls(484, 184, &cursor, down, pressed);
     draw_cursor(&cursor);
 }
 
