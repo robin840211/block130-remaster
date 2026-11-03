@@ -930,6 +930,7 @@ static void __cdecl draw_name_entry(void)
     (*(GameCursor *)0x00419114)(&cursor);
     int hover=hit(cursor,224,416,192,16);
     centered(320,416,"MAIN MENU",hover);
+    cursor_sprite(cursor); /* the original drew its cursor before this item */
     if (pressed && hover) leave_name_entry();
 }
 
