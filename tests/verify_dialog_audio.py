@@ -261,6 +261,8 @@ def exercise(process, hwnd, folder):
     click(320, 312, 0.9)
     state(0x200)
     key()
+    time.sleep(0.9)
+    click(320, 232, 0.9)  # YES on the leave prompt
     state(0x40)
     time.sleep(0.3)
     result['trial_retry_back_and_cursor'] = True

@@ -36,7 +36,8 @@ static size_t file_count, file_page;
 static int browsing;
 static int wait_for_release;
 static unsigned int navigation_keys;
-enum { MODAL_NONE, MODAL_ERROR, MODAL_PAUSE, MODAL_SAVED, MODAL_EXIT };
+enum { MODAL_NONE, MODAL_ERROR, MODAL_PAUSE, MODAL_SAVED, MODAL_EXIT, MODAL_LEAVE, MODAL_UNSAVED };
+static int dirty;
 static int modal, title_was_down, right_return;
 static char error_message[64];
 static POINT pause_cursor;
@@ -271,6 +272,7 @@ static void save_level(void)
     if (ok) ok = MoveFileExA(temporary, path, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
     if (!ok) DeleteFileA(temporary);
     strcpy_s(notice, sizeof(notice), ok ? "SAVED" : "FAIL: SAVE");
+    if (ok) dirty = 0;
 }
 
 static int compare_names(const void *a, const void *b) { return _stricmp(a, b); }
@@ -312,6 +314,7 @@ static void load_level(size_t index)
     if (ok) {
         strcpy_s(level_name, sizeof(level_name), files[index]);
         strcpy_s(notice, sizeof(notice), "LOADED");
+        dirty = 0;
     }
     browsing = 0;
 }
@@ -322,13 +325,20 @@ static void new_level(void)
     strcpy_s(level_name, sizeof(level_name), "untitled");
     notice[0] = 0;
     name_focus = 0;
+    dirty = 0;
 }
 
+/* Leaving drops the whole editing session: the stage, its name, the selected
+   brick and variants, the file list and any pending notice. */
 static void leave_editor(void)
 {
     finish_trial("");
     stop_audio();
     editing = browsing = name_focus = modal = 0;
+    new_level();
+    memcpy(brush_variants,types,sizeof(types));
+    brush = brush_index = replace_name = 0;
+    free(files); files = NULL; file_count = file_page = 0;
     reset_input();
     for (int i = 0; i < 8; ++i) ((GameDialog)0x0040b220)(i);
     GI(0x00421308) = 0x40;
@@ -392,6 +402,13 @@ static void close_browser(size_t selection)
     reset_input(); wait_for_release=1; sound(13,0);
 }
 
+static void request_leave(void)
+{
+    modal=dirty ? MODAL_UNSAVED : MODAL_LEAVE;
+    begin_panel(&modal_animation); reset_input();
+    navigation_keys|=1u; sound(12,0);
+}
+
 static void open_exit(void)
 {
     modal=MODAL_EXIT;
@@ -401,9 +418,10 @@ static void open_exit(void)
 
 static void draw_modal(POINT cursor, int pressed)
 {
+    int compact=modal==MODAL_EXIT || modal==MODAL_LEAVE;
     int ready=modal==MODAL_PAUSE ? animated_panel(&modal_animation,136,88,368,304) :
-        animated_panel(&modal_animation,modal==MODAL_EXIT ? 208 : 112,152,
-                       modal==MODAL_EXIT ? 224 : 416,176);
+        modal==MODAL_UNSAVED ? animated_panel(&modal_animation,176,136,288,224) :
+        animated_panel(&modal_animation,compact ? 208 : 112,152,compact ? 224 : 416,176);
     if (modal_animation.phase==3) { complete_modal(); return; }
     if (!ready) return;
     if (modal==MODAL_EXIT) {
@@ -415,6 +433,28 @@ static void draw_modal(POINT cursor, int pressed)
             PostMessageA(*(HWND *)0x0049d29c,WM_CLOSE,0,0);
         }
         else if (pressed && cancel) dismiss_modal();
+    } else if (modal==MODAL_LEAVE) {
+        centered(320,160,"LEAVE EDITOR?",2);
+        int yes=hit(cursor,216,224,208,16), cancel=hit(cursor,216,288,208,16);
+        centered(320,224,"YES",yes); centered(320,288,"CANCEL",cancel);
+        if (pressed && yes) { modal=MODAL_NONE; leave_editor(); }
+        else if (pressed && cancel) dismiss_modal();
+    } else if (modal==MODAL_UNSAVED) {
+        centered(320,152,"UNSAVED CHANGES",2);
+        centered(320,184,"SAVE BEFORE LEAVING?",0);
+        const char *labels[]={"SAVE","DISCARD","CANCEL"};
+        for (int i=0;i<3;++i) {
+            int y=232+i*32, hover=hit(cursor,216,y,208,16);
+            centered(320,y,labels[i],hover);
+            if (!pressed || !hover) continue;
+            if (i==2) { dismiss_modal(); return; }
+            if (i==0) {
+                save_level();
+                if (strcmp(notice,"SAVED")) { modal=MODAL_NONE; show_notice(); return; }
+            }
+            modal=MODAL_NONE; leave_editor();
+            return;
+        }
     } else if (modal==MODAL_ERROR || modal==MODAL_SAVED) {
         centered(320,160,modal==MODAL_ERROR ? "FAIL" : "SAVED",2);
         centered(320,216,error_message,0);
@@ -498,7 +538,9 @@ static void draw_editor(void)
     for (int y = 0; y <= LEVEL_ROWS; ++y) fill(16,16+y*16,481,1,3);
     if (!browsing && !modal && !wait_for_release && hit(cursor,16,16,480,416) && (left_down || right_down)) {
         int col = (cursor.x - 16) / 32, row = (cursor.y - 16) / 16;
-        draft.cells[row * LEVEL_COLS + col] = right_down ? -1 : brush;
+        int placed = right_down ? -1 : brush;
+        if (draft.cells[row * LEVEL_COLS + col] != placed) dirty = 1;
+        draft.cells[row * LEVEL_COLS + col] = placed;
         notice[0] = 0; name_focus = 0;
     }
     for (int i = 0; i < LEVEL_CELLS; ++i) {
@@ -527,7 +569,7 @@ static void draw_editor(void)
             if (i == 1) open_files();
             if (i == 2) save_level();
             if (i == 3) start_trial();
-            if (i == 4) leave_editor();
+            if (i == 4) request_leave();
         }
     }
     if (!browsing && !modal && pressed && hit(cursor,16,440,480,18)) { name_focus=replace_name=1; }
@@ -711,7 +753,7 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LP
         if (message == WM_KEYDOWN) {
             if (wparam == VK_ESCAPE) {
                 if (browsing) close_browser((size_t)-1);
-                else leave_editor();
+                else request_leave();
             }
             else if (wparam == VK_F5 && !browsing) start_trial();
             else if (wparam == VK_RETURN) name_focus=0;

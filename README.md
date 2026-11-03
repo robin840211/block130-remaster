@@ -46,7 +46,9 @@ Choose **LEVEL EDITOR** on the title screen. Select an object on the right, then
 | LOAD | Select a saved stage; use PREV/NEXT to change pages |
 | TEST / F5 | Try the current stage |
 | ESC during a trial | Open TRY AGAIN / BACK TO EDITOR / CANCEL |
-| BACK / ESC while editing | Return to the title screen |
+| BACK / ESC while editing | Ask before returning to the title screen |
+
+Leaving always asks first. If the stage has edits that are not saved, **SAVE** writes it and leaves (a failed save stays in the editor with the message), **DISCARD** leaves without saving, and **CANCEL** returns to the editor; otherwise choose **YES** or **CANCEL**. Leaving clears the stage, name and selected bricks, so the next visit starts with an empty editor.
 
 Trials begin with READY/GO. Clearing the stage or running out of balls plays the result animation; click to return to the editor. A stage needs at least one breakable object.
 

@@ -83,6 +83,8 @@ def exercise(process, hwnd, folder):
     click(320, 312)
     state(0x200)
     key(0x1b)
+    time.sleep(.9)
+    click(320, 232, .6)  # YES on the leave prompt
     state(0x40)
     time.sleep(.2)
     return {'all_damage_cycles': True, 'held_click_single_step': True,

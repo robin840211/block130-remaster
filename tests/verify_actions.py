@@ -55,7 +55,7 @@ def exercise(process, hwnd, folder):
     checked(post(hwnd,0x202,0,(312<<16)|320))
     after=sounds();assert after[14]==before[14]+1 and after[13]==before[13]
     assert snapshot()==saved
-    key();state(0x40);time.sleep(.3)
+    key();time.sleep(.9);mouse.click(320,272);state(0x40);time.sleep(.3)  # DISCARD: the stage has unsaved edits
     return {'retry_seconds':retry_delay,'back_seconds':back_delay,'change_sound_only':True,'persistent_restored':True,'version':'1.30 remaster'}
 
 if __name__=='__main__':

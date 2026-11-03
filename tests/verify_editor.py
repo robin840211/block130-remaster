@@ -254,6 +254,8 @@ def exercise(process, hwnd, folder):
     result['clear_death_click_return_and_persistent_restore'] = True
 
     key(0x1B, repeats=3)
+    time.sleep(0.9)
+    click(320, 232)  # YES on the leave prompt
     state(0x40)
     result['editor_esc_returns_title'] = True
     return result

@@ -77,7 +77,7 @@ python .\tests\verify_navigation.py --work-dir .\obj\verify\navigation
 
 `audio_controls.h` 讓 ADJUST VOLUME 與兩種暫停流程共用原圖集滑桿及 BGM/SE 開關。設定使用既有 Audio ini 區段中的 `BGM` 與 `SE`，預設為 1。slot 5 與 15–18 屬 BGM，其餘為 SE。原音量 hook 記住 secondary-buffer 衰減值，並在載入後套用；靜音使用 -10000，保留主音量與播放位置。
 
-編輯器提示、瀏覽器與暫停面板各保存原 56-byte dialog record 的私有副本。同步轉接器保存原 slot，呼叫原 reset/draw/open/close helper，保留更新後的私有狀態，再還原 slot。關閉與載入在收合動畫完成後執行。試玩重試立即初始化 READY，並將收合中的面板交回原生 pause slot 2；返回編輯器則立即切換並播放原 change 音效。FREE MODE 暫停將原關卡面板保留在左側（`x=2`、寬 40），音效控制顯示於右側第二個原生 dialog（slot 1）；它與關卡面板同步展開與收合，完全展開後才回應操作。
+編輯器提示、瀏覽器與暫停面板各保存原 56-byte dialog record 的私有副本。同步轉接器保存原 slot，呼叫原 reset/draw/open/close helper，保留更新後的私有狀態，再還原 slot。關閉與載入在收合動畫完成後執行。試玩重試立即初始化 READY，並將收合中的面板交回原生 pause slot 2；返回編輯器則立即切換並播放原 change 音效。離開編輯器（BACK 或 ESC）會先顯示確認面板：關卡與上次儲存或載入相同時為 LEAVE EDITOR?，否則為 SAVE／DISCARD／CANCEL；修改旗標在格子變動時設定，儲存、載入或 NEW 成功時清除。離開後會重設關卡、名稱、選取的磚塊與變體以及檔案清單。FREE MODE 暫停將原關卡面板保留在左側（`x=2`、寬 40），音效控制顯示於右側第二個原生 dialog（slot 1）；它與關卡面板同步展開與收合，完全展開後才回應操作。
 
 以靜音 PCM 資料驗證音效開關、原生 overlay 動畫及共用暫停控制：
 
