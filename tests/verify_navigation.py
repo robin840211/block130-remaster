@@ -104,6 +104,18 @@ def exercise(process, hwnd, folder):
     assert u32(process, 0x421308) == 0x80
     key()
     wait_value(0x421308, 0x40)
+    time.sleep(0.5)
+    assert u32(process, 0x4b8e88) == 1, 'ESC in name entry reopened the mode dialog'
+    click(320, 240)
+    opened(0x4b8e88)
+    click(280, 216)
+    wait_value(0x421308, 0x80)
+    time.sleep(0.5)
+    click(320, 416)  # MAIN MENU item
+    wait_value(0x421308, 0x40)
+    assert u32(process, 0x4b8e88) == 1
+    result['name_entry_main_menu'] = True
+    click(320, 240)
     opened(0x4b8e88)
     put(process, 0x41ce54, struct.pack('<i', 0))
     click(280, 248)

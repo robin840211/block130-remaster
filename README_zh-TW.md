@@ -23,7 +23,7 @@
 
 TIME TRIAL MODE 共 50 關，以總通關時間排名。完成全部關卡後可使用 FREE MODE 選關。
 
-進行中的 TIME TRIAL 會記在遊戲旁的 `block130-run.sav`。每次開始一關時存檔，從 END GAME 離開或關閉視窗時也會再存一次。下次選擇 TIME TRIAL MODE 時會出現 **RESUME RUN?** 視窗，顯示名稱、關卡、累計時間與該關已經過的時間：**CONTINUE** 從該關開頭重來，時間接續離開當下；**RESTART** 捨棄進度並進入輸入名稱；**CANCEL** 回到 MODE SELECT。通過全部 50 關即結束該次進度，只有通關才會進入排行榜；FREE MODE 不保留進度。
+進行中的 TIME TRIAL 會記在遊戲旁的 `block130-run.sav`。每次開始一關時存檔，從 END GAME 離開或關閉視窗時也會再存一次。下次選擇 TIME TRIAL MODE 時會出現 **RESUME?** 視窗，顯示名稱、關卡、累計時間與該關已經過的時間：**CONTINUE** 從該關開頭重來，時間接續離開當下；**RESTART** 捨棄進度並進入輸入名稱；**CANCEL** 回到 MODE SELECT。通過全部 50 關即結束該次進度，只有通關才會進入排行榜；FREE MODE 不保留進度。
 
 OPTIONS 可調整音量、重設紀錄、開關碎片效果與切換音效包。
 
@@ -48,7 +48,7 @@ OPTIONS 可調整音量、重設紀錄、開關碎片效果與切換音效包。
 | LOAD | 選擇已儲存的關卡，使用 PREV／NEXT 翻頁；內容無法讀取的檔案會以空白關卡開啟 |
 | TEST／F5 | 試玩目前關卡 |
 | 試玩時按 ESC | 開啟 TRY AGAIN／BACK TO EDITOR／CANCEL 選單 |
-| BACK／編輯時按 ESC | 先詢問再回到主畫面 |
+| MAIN MENU／編輯時按 ESC | 先詢問再回到主畫面 |
 
 離開時一律先詢問；NEW 與 LOAD 在關卡有未儲存修改時也以同樣方式（SAVE、DISCARD、CANCEL）詢問，LOAD 在顯示清單前詢問，選定關卡之前不會取代目前內容。離開時，若關卡有未儲存的修改，**SAVE** 儲存後離開（儲存失敗時會顯示訊息並留在編輯器），**DISCARD** 不儲存直接離開，**CANCEL** 回到編輯器；沒有修改時則選 **YES** 或 **CANCEL**。離開後會清除關卡、名稱與選取的磚塊，下次進入是空白編輯器。
 
@@ -60,7 +60,7 @@ OPTIONS 可調整音量、重設紀錄、開關碎片效果與切換音效包。
 
 主畫面的 **EXIT GAME** 項目或 ESC 會顯示 **EXIT GAME?**，選擇 **YES** 儲存紀錄並離開；**CANCEL**、ESC 或右鍵返回主畫面。
 
-RANKING 按 ESC 回主畫面；輸入名稱時按 ESC 回 MODE SELECT。
+RANKING 按 ESC 回主畫面；輸入名稱時按 ESC 回主畫面，輸入名稱頁面也有作用相同的 **MAIN MENU** 項目。
 
 自訂關卡存放於 `bin\custom`，啟動時會建立此資料夾。LOAD 只列出檔名僅含英文字母、數字、底線與連字號（最多 24 字元）的 `.txt` 檔，其他檔案不會顯示。分享時傳送對應的 `.txt` 檔，收件者放入自己的 `custom` 資料夾後即可從 LOAD 開啟。
 

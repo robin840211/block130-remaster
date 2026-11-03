@@ -585,7 +585,7 @@ static void draw_modal(POINT cursor, int pressed)
         else if (pressed && cancel) dismiss_modal();
     } else if (modal==MODAL_RESUME) {
         char line[40];
-        centered(320,136,"RESUME RUN?",2);
+        centered(320,136,"RESUME?",2);
         sprintf_s(line,sizeof(line),"NAME: %s",run.name); centered(320,176,line,0);
         sprintf_s(line,sizeof(line),"STAGE: %02d / 50",run.stage+1); centered(320,200,line,0);
         sprintf_s(line,sizeof(line),"TOTAL TIME: %02d:%02d.%02d",run.total_ms/60000,
@@ -735,10 +735,10 @@ static void draw_editor(void)
             brush_index=i; brush=i==13 ? -1 : brush_variants[i]; name_focus=0;
         }
     }
-    const char *labels[] = {"NEW", "LOAD", "SAVE", "TEST", "BACK"};
+    const char *labels[] = {"NEW", "LOAD", "SAVE", "TEST", "MAIN MENU"};
     for (int i = 0; i < 5; ++i) {
         int y = 256 + i*32;
-        int hover = !browsing && !modal && hit(cursor,512,y,120,24);
+        int hover = !browsing && !modal && hit(cursor,504,y,128,24);
         centered(568,y,labels[i],hover);
         if (pressed && hover) {
             name_focus = 0;
@@ -861,6 +861,8 @@ static int __cdecl frame(void)
         ((GameVoid)0x004025a0)();
         fill(0,0,640,480,255);
         if (modal==MODAL_EXIT || modal==MODAL_RESUME) draw_title();
+        /* The title was already heard; drawing it behind the prompt must not replay its sound. */
+        if (modal==MODAL_RESUME) ((GameStop)0x0040df10)(1);
         else { draw_trial(); draw_result_animation(elapsed); }
         POINT cursor={-1,-1};
         (*(GameCursor *)0x00419114)(&cursor);
@@ -902,6 +904,29 @@ static void __cdecl result_prompt(int x,int y,const char *value,int style)
 static void __cdecl result_record(int x,int y,const char *value,int style)
 {
     if (!trial) text(x,y,value,style);
+}
+
+/* Name entry goes straight back to the title screen, from ESC or its MAIN MENU item. */
+static void leave_name_entry(void)
+{
+    ((GameStop)0x0040df10)(17); sound(13,0);
+    ((GameDialog)0x0040b220)(6);
+    GI(0x00421308)=0x40; GI(0x004baf20)=GI(0x004baf24)=0;
+    reset_input();
+}
+
+static void __cdecl draw_name_entry(void)
+{
+    static int previous_down;
+    int down=GI(0x004290d0)!=0, pressed=down && !previous_down;
+    previous_down=down;
+    ((GameVoid)0x0040b3f0)();
+    if (GI(0x00421308)!=0x80) return;
+    POINT cursor={-1,-1};
+    (*(GameCursor *)0x00419114)(&cursor);
+    int hover=hit(cursor,224,408,192,16);
+    centered(320,408,"MAIN MENU",hover);
+    if (pressed && hover) leave_name_entry();
 }
 
 static void __cdecl start_stage(void)
@@ -988,12 +1013,7 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LP
             GI(0x00421308)=0x40; GI(0x004baf20)=GI(0x004baf24)=0;
             reset_input(); return 0;
         }
-        if (state==0x80) {
-            ((GameStop)0x0040df10)(17); sound(13,0);
-            ((GameDialog)0x0040b220)(6); GI(0x004b8e88)=2;
-            GI(0x00421308)=0x40; GI(0x004baf20)=GI(0x004baf24)=0;
-            reset_input(); return 0;
-        }
+        if (state==0x80) { leave_name_entry(); return 0; }
         if (state==0x40) open_exit(1);
         return 0;
     }
@@ -1025,6 +1045,7 @@ BOOL editor_install(const char *directory)
     if (!hook_call(0x00405dea,0x004026c0,(uintptr_t)draw_title_version)) return FALSE;
     if (!hook_call(0x00408266,0x004050a0,(uintptr_t)trial_clear)) return FALSE;
     if (!hook_call(0x0040b701,0x004012d0,(uintptr_t)start_stage)) return FALSE;
+    if (!hook_call(0x0040848e,0x0040b3f0,(uintptr_t)draw_name_entry)) return FALSE;
     if (!hook_call(0x00405516,0x004026c0,(uintptr_t)result_prompt)) return FALSE;
     if (!hook_call(0x00405a49,0x004026c0,(uintptr_t)result_prompt)) return FALSE;
     if (!hook_call(0x00405564,0x004026c0,(uintptr_t)result_record)) return FALSE;

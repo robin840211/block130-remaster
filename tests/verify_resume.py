@@ -122,8 +122,7 @@ def exercise(process, hwnd, folder):
     key()
     wait(0x421308, 0x40)
     time.sleep(.8)
-    click(320, (u32(process, 0x4B8E7C) + 9) * 16 + 8)  # mode dialog CANCEL
-    wait(0x4b8e88, 1)
+    assert u32(process, 0x4b8e88) == 1
     return result
 
 
