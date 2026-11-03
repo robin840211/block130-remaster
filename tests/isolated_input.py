@@ -64,7 +64,7 @@ class Mouse:
         capture('name')
         if u32(self.process, 0x421308) != 0x80:
             raise RuntimeError('Name entry was not reached')
-        self.click(320, 439)
+        self.click(320, 456)
         self.move(250, 440)
         deadline = time.monotonic() + 10
         while time.monotonic() < deadline:

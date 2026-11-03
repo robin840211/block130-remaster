@@ -454,6 +454,9 @@ static BOOL install_sound_options(void)
     original_freepause = (GameDraw)trampoline;
     /* Move the stage panel's CANCEL row (hit test and label) down one row. */
     if (!patch_byte(0x0040861e, 0x18, 0x19) || !patch_byte(0x00408d76, 0x18, 0x19)) return FALSE;
+    /* Name entry: OK moves down one row (hit row and text) so that SPACE, BACK SPACE, the added
+       MAIN MENU and OK are two rows apart. */
+    if (!patch_byte(0x0040b42a, 0x1b, 0x1c) || !patch_byte(0x0040baf0, 0xb0, 0xc0)) return FALSE;
     for (unsigned int i = 0; i < 20; ++i)
         if (!write_branch((BYTE *)sound_calls[i], 0xe8, (uintptr_t)load_pack_sound))
             return FALSE;

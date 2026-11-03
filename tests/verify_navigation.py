@@ -111,7 +111,7 @@ def exercise(process, hwnd, folder):
     click(280, 216)
     wait_value(0x421308, 0x80)
     time.sleep(0.5)
-    click(320, 416)  # MAIN MENU item
+    click(320, 424)  # MAIN MENU item
     wait_value(0x421308, 0x40)
     assert u32(process, 0x4b8e88) == 1
     result['name_entry_main_menu'] = True

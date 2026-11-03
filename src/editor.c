@@ -753,7 +753,7 @@ static void draw_editor(void)
     char label[64];
     sprintf_s(label,sizeof(label),"NAME: %s%s",level_name,name_focus ? "_" : "");
     text(16,440,label,name_focus);
-    text(16,460,"LEFT: DRAW  RIGHT: ERASE  F5: TEST  ESC: BACK",0);
+    text(16,460,"LEFT: DRAW  RIGHT: ERASE  F5: TEST  ESC: MAIN MENU",0);
     if (strncmp(notice,"FAIL:",5) && strcmp(notice,"SAVED")) centered(568,432,notice,0);
     if (browsing) draw_browser(cursor,pressed && !modal);
     int old_modal=modal;
@@ -924,8 +924,8 @@ static void __cdecl draw_name_entry(void)
     if (GI(0x00421308)!=0x80) return;
     POINT cursor={-1,-1};
     (*(GameCursor *)0x00419114)(&cursor);
-    int hover=hit(cursor,224,408,192,16);
-    centered(320,408,"MAIN MENU",hover);
+    int hover=hit(cursor,224,416,192,16);
+    centered(320,416,"MAIN MENU",hover);
     if (pressed && hover) leave_name_entry();
 }
 
