@@ -4,7 +4,7 @@
 
 `compat.c`、`editor.c` 與 `level_file.c` 編譯成 32 位元 `B130D.dll`。它將 DirectDraw 建立轉交給固定版本的 cnc-ddraw `B130R.dll`，並以索引 surface 複製取代 Block 1.30 的圖集上傳函式。上傳器讀回實際生效的調色盤，將受保留調色盤項目影響的來源色，轉為最接近的不透明色。來源圖集的深色索引 255 因此映射至黑色索引 0，framebuffer 的索引 255 則維持白色。來源色鍵 71 與未受影響的索引保持原值。
 
-渲染器在記憶體保存並合成原本 640×480 的索引 surface，再透過 GDI 以設定的視窗大小呈現。`ddraw.ini` 設定 `game_handles_close=true`，讓視窗關閉鈕與 Alt+F4 進入遊戲自己的關閉流程並儲存紀錄與設定；若未設定，渲染器會直接結束行程而不儲存。另外使用 960×720、nearest-neighbor 縮放、60 Hz Flip 模擬與視窗模式。遊戲沿用原有規則、圖像、音效引擎與存檔格式。
+渲染器在記憶體保存並合成原本 640×480 的索引 surface，再透過 OpenGL（部分 1600×900 螢幕上 GDI 縮放會抖動；OpenGL 無法使用時渲染器會退回 GDI） 以設定的視窗大小呈現。`ddraw.ini` 設定 `game_handles_close=true`，讓視窗關閉鈕與 Alt+F4 進入遊戲自己的關閉流程並儲存紀錄與設定；若未設定，渲染器會直接結束行程而不儲存。另外使用 960×720、nearest-neighbor 縮放、60 Hz Flip 模擬與視窗模式。遊戲沿用原有規則、圖像、音效引擎與存檔格式。
 
 OPTIONS 的 SOUND PACK 列提供 ORIGINAL 與 ARCADE。點選後立即重新載入音效包並播放開場音效。選擇存於 EXE 同目錄的 `block130-modern.ini`，區段為 `Audio`、鍵名為 `SoundPack`，初始值為 `original`。音效由 EXE 相對路徑 `wave/original` 或 `wave/arcade` 載入。缺少音效時沿用原載入器的靜默空 slot 處理。
 

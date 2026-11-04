@@ -1,4 +1,5 @@
 """Run only the verified windowed patch on an unshown Win32 desktop."""
+import re
 import argparse
 import ctypes as C
 from ctypes import wintypes as W
@@ -114,7 +115,7 @@ def run(renderer, seconds, play=False, source=None, work_dir=None, scenario=None
         elif destination.read_bytes() != (source / name).read_bytes():
             raise RuntimeError('Existing test binary differs')
     config = (source / 'ddraw.ini').read_text(encoding='utf-8')
-    config = config.replace('renderer=gdi', 'renderer=' + renderer)
+    config = re.sub(r'(?m)^renderer=.*$', 'renderer=' + renderer, config)
     config = config.replace('devmode=false', 'devmode=true')
     (folder / 'ddraw.ini').write_text(config, encoding='utf-8')
     name = 'Block130Test_%d' % time.time_ns()
