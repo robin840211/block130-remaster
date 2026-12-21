@@ -2,8 +2,16 @@
 $root = Split-Path -Parent $PSScriptRoot
 $build = Join-Path $root 'obj'
 New-Item -ItemType Directory -Force -Path $build | Out-Null
-$vcvars = 'C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars32.bat'
-if (-not (Test-Path -LiteralPath $vcvars)) { throw "MSVC x86 environment not found: $vcvars" }
+# Any Visual Studio edition or Build Tools with the C++ x86 tools will do.
+$vcvars = $null
+$vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+if (Test-Path -LiteralPath $vswhere) {
+    $install = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+    if ($install) { $vcvars = Join-Path $install 'VC\Auxiliary\Build\vcvars32.bat' }
+}
+if (-not $vcvars -or -not (Test-Path -LiteralPath $vcvars)) {
+    throw 'MSVC x86 tools not found. Install Visual Studio or Build Tools with "Desktop development with C++".'
+}
 $source = Join-Path $root 'src\compat.c'
 $editor = Join-Path $root 'src\editor.c'
 $levels = Join-Path $root 'src\level_file.c'

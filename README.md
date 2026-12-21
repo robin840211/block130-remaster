@@ -2,73 +2,96 @@
 
 [English](README.md) | [繁體中文](README_zh-TW.md)
 
-Open `bin\block130.exe`.
+An unofficial patch and extension for **BLOCK 1.30**, a freeware breakout game for Windows released by KENTA(22) in 2000.
 
-The game opens in a 960×720 window. Drag a window edge to resize it.
+The original program still runs the game. This project adds a small DLL beside it that fixes it for current Windows and adds a few features. **The repository contains none of the original game's files; you supply your own copy and build the package yourself.**
 
-1. Select **GAME START**.
-2. Select **TIME TRIAL MODE**.
-3. Enter a name and select **START**.
+## What changes from the original
+
+**Runs on current Windows**
+
+- A resizable 960×720 window in place of the 640×480, 256-colour full screen.
+- Correct colours and text outlines on modern display drivers.
+- The window close button and Alt+F4 save records and settings, as leaving the game does.
+
+**Added**
+
+- **Level editor** on the title screen. Stages are saved as `.txt` files in `custom` and can be shared.
+- **Resume for TIME TRIAL.** An unfinished run is remembered; the next time you can continue from the stage you reached with the clock where you left it, or restart.
+- **Pause menu on ESC.** In the original, ESC quits the program.
+- **EXIT GAME** on the title screen, with a confirmation.
+- **ESC or right-click goes back** in menus, and name entry has a MAIN MENU item.
+- **BGM and SE switches**, and volume adjustment from every pause menu.
+- **Two sound packs** (ORIGINAL and ARCADE folders) that can be switched in OPTIONS.
+
+**Unchanged**
+
+- Physics, collisions, items, the 50 stages and the ranking rules all run from the original code.
+- `block130.dat` and `block130.sys` keep their format, so existing records carry over.
+
+## Build it yourself
+
+You need:
+
+- Windows
+- Python 3
+- Visual Studio 2022 or Build Tools, with **Desktop development with C++**
+- Your own copy of BLOCK 1.30
+
+1. Create a folder named `original` in the repository root and put your `block130.exe` in it. It must be this exact file, or the build stops:
+
+   | | |
+   | --- | --- |
+   | Size | 311,296 bytes |
+   | SHA-256 | `1337d1dbb6ddace64d9b68193ce12f7f1f3b43140baf58b46804f145fbafd8ea` |
+
+2. From the repository root, in PowerShell:
+
+   ```powershell
+   & .\tools\build_compat.ps1
+   python .\tools\build_patch.py
+   ```
+
+3. Run `bin\block130.exe`.
+
+The second step downloads the pinned [cnc-ddraw](https://github.com/FunkyFr3sh/cnc-ddraw) v7.1.0.0 renderer once. Rebuilding keeps your records and settings in `bin`.
+
+### Sound (optional)
+
+BLOCK 1.30 never shipped with sound; players add their own WAV files. To have sound, put your files in `assets\wave\original` (and, if you want a second set, `assets\wave\arcade`) before building. Without them the game builds and plays silently.
+
+The file names are fixed: `ball`, `bgm`, `big`, `block`, `block2`, `change`, `clear`, `close`, `ending`, `error`, `gameover`, `item`, `mugen`, `nameentry`, `open`, `pad`, `ranking`, `reverse`, `small`, `title`, each ending in `.wav`.
+
+### If something goes wrong
+
+| Problem | What to do |
+| --- | --- |
+| `SHA-256 does not match` | Your `block130.exe` is a different version or was modified; use an untouched 1.30 |
+| `MSVC x86 tools not found` | Install the **Desktop development with C++** workload |
+| The picture shimmers or shows nothing | In `bin\ddraw.ini`, change `renderer=opengl` to `direct3d9` or `gdi` |
+
+## Controls
 
 | Control | Action |
 | --- | --- |
-| Move the mouse | Move the paddle left or right |
-| Right mouse button | Launch a ball |
-| Hold the left mouse button | Lower the paddle |
-| Release the left mouse button | Spring the paddle upward |
-| Other keyboard keys | Pause |
-| Ctrl+Tab | Release the mouse |
-| ESC | Open the pause menu during play; go back in menus; open exit confirmation on the title screen |
-| Right-click in a menu | Go back one level |
+| Move the mouse | Move the paddle |
+| Right mouse button | Launch a ball; go back in menus |
+| Hold the left mouse button | Lower the paddle; release to spring it up |
+| ESC | Pause during play; go back in menus |
+| Ctrl+Tab | Release the mouse from the window |
 
-TIME TRIAL MODE contains 50 stages and ranks your total completion time. Complete all stages to unlock stage selection in FREE MODE.
+TIME TRIAL MODE plays all 50 stages against the clock. Finishing it unlocks FREE MODE, where any stage can be chosen. In the level editor, the left button draws, the right button erases, and F5 tries the stage.
 
-A TIME TRIAL run in progress is remembered in `block130-run.sav` beside the game. It is saved each time a stage begins, and again when you leave through END GAME or close the window. The next time you choose TIME TRIAL MODE, a **RESUME?** window shows the name, stage, total time and time spent on the current stage: **CONTINUE** restarts that stage with the clock where you left it, **RESTART** forgets the run and goes on to name entry, and **CANCEL** returns to MODE SELECT. Finishing all 50 stages ends the run. Only a completed run reaches the ranking, and FREE MODE keeps no progress.
+## Legal
 
-OPTIONS provides volume adjustment, record reset, fragment effects, and sound pack selection.
+- This is an unofficial fan project and is not affiliated with the original author.
+- BLOCK 1.30 is copyright KENTA(22); its sound code uses the EZSound System by Styx. The original terms forbid redistributing the program in whole or in part, so **please do not share the original files or a built `bin` folder**.
+- The code and documents in this repository are under the [PolyForm Noncommercial License 1.0.0](LICENSE): free to use, change and share for non-commercial purposes.
+- cnc-ddraw is used under its MIT license; see [LICENSES](LICENSES).
 
-Drag the slider in **ADJUST VOLUME** between MIN and MAX. **BGM** switches background music on or off; **SE** switches sound effects on or off. These settings are saved automatically. Every **PAUSE** menu (regular play, FREE MODE stage select and editor trials) has an **ADJUST VOLUME** item that opens this same window; ESC, right-click or **CLOSE** returns to the pause menu.
+If you hold rights in the original game and want something here changed or removed, please open an issue.
 
-Click **SOUND PACK** to switch between **ORIGINAL** and **ARCADE**. The selection takes effect immediately and plays the title sound. The game saves your choice and starts with ORIGINAL on its first launch.
+## More
 
-| Sound pack | Sound directory |
-| --- | --- |
-| ORIGINAL | `bin\wave\original` |
-| ARCADE (rooster version) | `bin\wave\arcade` |
-
-## LEVEL EDITOR
-
-Choose **LEVEL EDITOR** on the title screen. Select an object on the right, then hold the left mouse button over the grid to place it. Right-click to erase. Click the selected brick again to cycle between intact and damaged versions; blue bricks have two damage stages.
-
-| Control | Action |
-| --- | --- |
-| NEW | Create an empty stage; asks first if the current stage has unsaved edits |
-| NAME | Enter a filename using letters, digits, underscores, or hyphens, up to 24 characters |
-| SAVE | Save the stage; an existing file with the same name is updated |
-| LOAD | Select a saved stage; use PREV/NEXT to change pages. Asks about unsaved edits before showing the list, and nothing is replaced until you pick a stage. A file whose content cannot be read opens as an empty stage |
-| TEST / F5 | Try the current stage |
-| ESC during a trial | Open TRY AGAIN / BACK TO EDITOR / CANCEL |
-| MAIN MENU / ESC while editing | Ask before returning to the title screen |
-
-Leaving always asks first. NEW and LOAD ask the same way (SAVE, DISCARD or CANCEL) when the stage has unsaved edits. For leaving, if the stage has edits that are not saved, **SAVE** writes it and leaves (a failed save stays in the editor with the message), **DISCARD** leaves without saving, and **CANCEL** returns to the editor; otherwise choose **YES** or **CANCEL**. Leaving clears the stage, name and selected bricks, so the next visit starts with an empty editor.
-
-Trials begin with READY/GO, and the READY animation stays on screen behind the pause menu. Clearing the stage or running out of balls plays the result animation and stays on it; press ESC or any key (not a mouse button) to open the menu, so extra clicks cannot send you back to editing. A stage needs at least one breakable object.
-
-In the pause menu, **TRY AGAIN** restarts the trial, **BACK TO EDITOR** returns to editing, and **CANCEL** resumes the trial. ESC or right-click closes the menu.
-
-Save results and errors appear in a dialog. Close it with **OK**, ESC, or right-click. The controls remain visible along the bottom.
-
-On the title screen, the **EXIT GAME** item or ESC opens **EXIT GAME?**. Choose **YES** to save records and exit, or **CANCEL**, ESC, or right-click to return to the title screen.
-
-ESC returns from RANKING to the title screen, and from name entry to the title screen; name entry also has a **MAIN MENU** item that does the same.
-
-Custom stages are stored in `bin\custom`, which is created at startup. LOAD lists `.txt` files whose names use only letters, digits, underscores and hyphens (up to 24 characters); other files are not shown. Share a stage's `.txt` file; the recipient can put it in their own `custom` directory and open it with LOAD.
-
-| Message | Action |
-| --- | --- |
-| STAGE SAVED | The file name and its location are shown; close the dialog and continue editing |
-| LOADED | The stage is ready |
-| SAVE / TEST FAILED: NO BREAKABLE BLOCK | Add a breakable object |
-| SAVE FAILED: THE NAME CANNOT BE USED | Choose another filename, such as `my_level` |
-| SAVE / LOAD FAILED: THE FILE COULD NOT BE WRITTEN / READ | Check read/write access to the `custom` directory and file |
-| THE CUSTOM FOLDER IS MISSING | Create a `custom` directory in the game directory |
+- [Implementation notes](docs/BUILD.md)
+- [Technical report](docs/TECHNICAL_REPORT.md)

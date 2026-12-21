@@ -2,73 +2,96 @@
 
 [English](README.md) | [繁體中文](README_zh-TW.md)
 
-開啟 `bin\block130.exe`。
+**BLOCK 1.30** 的非官方修補與擴充。原作是 KENTA(22) 於 2000 年發布的 Windows 免費打磚塊遊戲。
 
-遊戲以 960×720 視窗顯示，拖曳視窗邊緣可調整大小。
+遊戲本體仍由原版程式執行，本專案只在旁邊加上一個小型 DLL，讓它能在現在的 Windows 上正常運作，並補上幾項功能。**本 repo 不含原版遊戲的任何檔案，需自備原版並自行建置。**
 
-1. 選擇 **GAME START**。
-2. 選擇 **TIME TRIAL MODE**。
-3. 輸入名稱，再選擇 **START**。
+## 與原版的差異
 
-| 操作 | 功能 |
+**可在現在的 Windows 上執行**
+
+- 原本是 640×480、256 色全螢幕，改為可調整大小的 960×720 視窗。
+- 在現代顯示驅動上顏色與文字描邊正確。
+- 視窗關閉鈕與 Alt+F4 會像正常離開一樣儲存紀錄與設定。
+
+**新增**
+
+- **關卡編輯器**：位於主畫面。關卡存成 `custom` 內的 `.txt` 檔，可以分享。
+- **TIME TRIAL 接續**：未完成的進度會被記住，下次可從到達的關卡接續（時間接續離開當下），或重新開始。
+- **ESC 開啟暫停選單**：原版按 ESC 會直接結束程式。
+- 主畫面的 **EXIT GAME**，離開前會確認。
+- 選單中 **ESC 或右鍵返回**，輸入名稱頁面有 MAIN MENU。
+- **BGM 與 SE 開關**，每個暫停選單都能調整音量。
+- **兩組音效包**（ORIGINAL 與 ARCADE 資料夾），可在 OPTIONS 切換。
+
+**維持不變**
+
+- 物理、碰撞、道具、50 關內容與排行榜規則都由原版程式碼執行。
+- `block130.dat` 與 `block130.sys` 格式不變，原有紀錄可直接沿用。
+
+## 自行建置
+
+需要：
+
+- Windows
+- Python 3
+- Visual Studio 2022 或 Build Tools，並安裝「**使用 C++ 的桌面開發**」
+- 自己的 BLOCK 1.30
+
+1. 在 repo 根目錄建立 `original` 資料夾，把 `block130.exe` 放進去。必須是下面這個檔案，否則建置會停止：
+
+   | | |
+   | --- | --- |
+   | 大小 | 311,296 bytes |
+   | SHA-256 | `1337d1dbb6ddace64d9b68193ce12f7f1f3b43140baf58b46804f145fbafd8ea` |
+
+2. 在 repo 根目錄用 PowerShell 執行：
+
+   ```powershell
+   & .\tools\build_compat.ps1
+   python .\tools\build_patch.py
+   ```
+
+3. 執行 `bin\block130.exe`。
+
+第二步會下載一次固定版本的 [cnc-ddraw](https://github.com/FunkyFr3sh/cnc-ddraw) v7.1.0.0 渲染器。重新建置會保留 `bin` 內的紀錄與設定。
+
+### 音效（選用）
+
+BLOCK 1.30 本來就不附音效，由玩家自行放入 WAV 檔。想要有聲音，請在建置前把檔案放進 `assets\wave\original`（需要第二組時再放 `assets\wave\arcade`）。沒有放也能建置與遊玩，只是沒有聲音。
+
+檔名固定為：`ball`、`bgm`、`big`、`block`、`block2`、`change`、`clear`、`close`、`ending`、`error`、`gameover`、`item`、`mugen`、`nameentry`、`open`、`pad`、`ranking`、`reverse`、`small`、`title`，副檔名皆為 `.wav`。
+
+### 遇到問題時
+
+| 問題 | 處理方式 |
 | --- | --- |
-| 移動滑鼠 | 左右移動滑板 |
-| 滑鼠右鍵 | 發球 |
-| 按住滑鼠左鍵 | 壓低滑板 |
-| 放開滑鼠左鍵 | 彈起滑板 |
-| 其他鍵盤按鍵 | 暫停 |
-| Ctrl+Tab | 釋放滑鼠 |
-| ESC | 遊玩時開啟暫停選單；選單中返回；主畫面開啟離開確認視窗 |
-| 選單中按滑鼠右鍵 | 返回上一層 |
+| `SHA-256 does not match` | `block130.exe` 版本不同或被修改過，請使用未更動的 1.30 |
+| `MSVC x86 tools not found` | 安裝「使用 C++ 的桌面開發」工作負載 |
+| 畫面抖動或沒有畫面 | 把 `bin\ddraw.ini` 的 `renderer=opengl` 改成 `direct3d9` 或 `gdi` |
 
-TIME TRIAL MODE 共 50 關，以總通關時間排名。完成全部關卡後可使用 FREE MODE 選關。
+## 操作
 
-進行中的 TIME TRIAL 會記在遊戲旁的 `block130-run.sav`。每次開始一關時存檔，從 END GAME 離開或關閉視窗時也會再存一次。下次選擇 TIME TRIAL MODE 時會出現 **RESUME?** 視窗，顯示名稱、關卡、累計時間與該關已經過的時間：**CONTINUE** 從該關開頭重來，時間接續離開當下；**RESTART** 捨棄進度並進入輸入名稱；**CANCEL** 回到 MODE SELECT。通過全部 50 關即結束該次進度，只有通關才會進入排行榜；FREE MODE 不保留進度。
-
-OPTIONS 可調整音量、重設紀錄、開關碎片效果與切換音效包。
-
-**ADJUST VOLUME** 的音量條可拖曳調整，MIN 最小、MAX 最大。**BGM** 切換背景音樂，**SE** 切換音效；ON 開啟、OFF 關閉，選擇會自動儲存。所有 **PAUSE** 選單（一般遊玩、FREE MODE 關卡選擇與編輯器試玩）都有 **ADJUST VOLUME** 項目，開啟同一個視窗；ESC、右鍵或 **CLOSE** 回到暫停選單。
-
-點選 **SOUND PACK** 可在 **ORIGINAL** 與 **ARCADE** 之間切換，立即套用並播放開場音效。選擇會自動儲存，初次啟動使用 ORIGINAL。
-
-| 音效包 | 音效目錄 |
+| 操作 | 作用 |
 | --- | --- |
-| ORIGINAL | `bin\wave\original` |
-| ARCADE（公雞叫版本） | `bin\wave\arcade` |
+| 移動滑鼠 | 移動板子 |
+| 滑鼠右鍵 | 發球；在選單中返回 |
+| 按住滑鼠左鍵 | 板子下沉，放開後彈起 |
+| ESC | 遊玩中暫停；在選單中返回 |
+| Ctrl+Tab | 讓滑鼠離開視窗 |
 
-## LEVEL EDITOR
+TIME TRIAL MODE 連續挑戰 50 關並計時，全部通過後解鎖可任意選關的 FREE MODE。在關卡編輯器中，左鍵繪製、右鍵清除、F5 試玩。
 
-從主畫面的 **LEVEL EDITOR** 進入。右側選擇物件，在格子內按住滑鼠左鍵放置，右鍵擦除。再次點選已選取的磚塊，可循環切換完整與碎裂版本；藍色磚塊有兩種碎裂階段。
+## 法律聲明
 
-| 操作 | 功能 |
-| --- | --- |
-| NEW | 建立空白關卡；目前關卡有未儲存的修改時會先詢問 |
-| NAME | 點選後輸入檔名，可用英文字母、數字、底線與連字號，最多 24 字元 |
-| SAVE | 儲存關卡；同名檔案會更新 |
-| LOAD | 選擇已儲存的關卡，使用 PREV／NEXT 翻頁；內容無法讀取的檔案會以空白關卡開啟 |
-| TEST／F5 | 試玩目前關卡 |
-| 試玩時按 ESC | 開啟 TRY AGAIN／BACK TO EDITOR／CANCEL 選單 |
-| MAIN MENU／編輯時按 ESC | 先詢問再回到主畫面 |
+- 本專案為非官方的同好作品，與原作者無關。
+- BLOCK 1.30 的著作權屬於 KENTA(22)，其音效處理使用 Styx 的 EZSound System。原作條款禁止散布程式的全部或一部分，因此**請勿分享原版檔案或建置完成的 `bin` 資料夾**。
+- 本 repo 的程式碼與文件採用 [PolyForm Noncommercial License 1.0.0](LICENSE)：非商業用途可自由使用、修改與分享。
+- cnc-ddraw 依其 MIT 授權使用，見 [LICENSES](LICENSES)。
 
-離開時一律先詢問；NEW 與 LOAD 在關卡有未儲存修改時也以同樣方式（SAVE、DISCARD、CANCEL）詢問，LOAD 在顯示清單前詢問，選定關卡之前不會取代目前內容。離開時，若關卡有未儲存的修改，**SAVE** 儲存後離開（儲存失敗時會顯示訊息並留在編輯器），**DISCARD** 不儲存直接離開，**CANCEL** 回到編輯器；沒有修改時則選 **YES** 或 **CANCEL**。離開後會清除關卡、名稱與選取的磚塊，下次進入是空白編輯器。
+若您擁有原作的權利，並希望這裡的內容修改或移除，請開 issue 告知。
 
-試玩以 READY／GO 開始，暫停選單後方會保留 READY 動畫。過關或用完球後會顯示結束動畫，停留在結果動畫，按 ESC 或任意鍵（滑鼠按鍵除外）開啟選單，避免連點時瞬間返回編輯。關卡至少需放置一個可破壞物件。
+## 延伸閱讀
 
-暫停選單的 **TRY AGAIN** 重新試玩，**BACK TO EDITOR** 返回編輯器，**CANCEL** 繼續試玩。ESC 或右鍵可關閉選單。
-
-儲存成功與錯誤會跳出提示視窗，按 **OK**、ESC 或右鍵關閉。底部操作說明持續顯示。
-
-主畫面的 **EXIT GAME** 項目或 ESC 會顯示 **EXIT GAME?**，選擇 **YES** 儲存紀錄並離開；**CANCEL**、ESC 或右鍵返回主畫面。
-
-RANKING 按 ESC 回主畫面；輸入名稱時按 ESC 回主畫面，輸入名稱頁面也有作用相同的 **MAIN MENU** 項目。
-
-自訂關卡存放於 `bin\custom`，啟動時會建立此資料夾。LOAD 只列出檔名僅含英文字母、數字、底線與連字號（最多 24 字元）的 `.txt` 檔，其他檔案不會顯示。分享時傳送對應的 `.txt` 檔，收件者放入自己的 `custom` 資料夾後即可從 LOAD 開啟。
-
-| 畫面訊息 | 處理方式 |
-| --- | --- |
-| STAGE SAVED | 顯示檔名與存放位置，關閉提示後繼續編輯 |
-| LOADED | 載入完成 |
-| SAVE／TEST FAILED: NO BREAKABLE BLOCK | 加入可破壞的物件 |
-| SAVE FAILED: THE NAME CANNOT BE USED | 更換檔名，例如 `my_level` |
-| SAVE／LOAD FAILED: THE FILE COULD NOT BE WRITTEN／READ | 確認 `custom` 資料夾與檔案可讀寫 |
-| THE CUSTOM FOLDER IS MISSING | 在遊戲目錄建立 `custom` 資料夾 |
+- [實作說明](docs/BUILD_zh-TW.md)
+- [技術報告](docs/TECHNICAL_REPORT_zh-TW.md)
