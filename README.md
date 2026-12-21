@@ -45,6 +45,8 @@ You need:
    | Size | 311,296 bytes |
    | SHA-256 | `1337d1dbb6ddace64d9b68193ce12f7f1f3b43140baf58b46804f145fbafd8ea` |
 
+   The game was distributed as the freeware archive `block130.lzh` (November 2000). The author's site (kusoge.net, earlier under interq.or.jp) is no longer online and this project cannot provide the file; look for the site's BLOCK download page in a web archive, extract the archive (7-Zip opens `.lzh`), and check the result against the values above.
+
 2. From the repository root, in PowerShell:
 
    ```powershell
@@ -58,7 +60,7 @@ The second step downloads the pinned [cnc-ddraw](https://github.com/FunkyFr3sh/c
 
 ### Sound (optional)
 
-BLOCK 1.30 never shipped with sound; players add their own WAV files. To have sound, put your files in `assets\wave\original` (and, if you want a second set, `assets\wave\arcade`) before building. Without them the game builds and plays silently.
+The `block130.lzh` archive contains no sound; the game plays whatever WAV files the player puts in its `wave` folder. The author's download page offered an optional sound effect set contributed by dorari, who holds its copyright, and some later redistributions of the game came with a set of their own. This project provides none of them. To have sound, put your files in `assets\wave\original` (and, if you want a second set, `assets\wave\arcade`) before building. Without them the game builds and plays silently.
 
 The file names are fixed: `ball`, `bgm`, `big`, `block`, `block2`, `change`, `clear`, `close`, `ending`, `error`, `gameover`, `item`, `mugen`, `nameentry`, `open`, `pad`, `ranking`, `reverse`, `small`, `title`, each ending in `.wav`.
 
@@ -85,7 +87,8 @@ TIME TRIAL MODE plays all 50 stages against the clock. Finishing it unlocks FREE
 ## Legal
 
 - This is an unofficial fan project and is not affiliated with the original author.
-- BLOCK 1.30 is copyright KENTA(22); its sound code uses the EZSound System by Styx. The original terms forbid redistributing the program in whole or in part, so **please do not share the original files or a built `bin` folder**.
+- BLOCK 1.30 is copyright KENTA(22); its sound code uses the EZSound System by Styx. The original terms forbid redistributing the program in whole or in part, so **please do not share the original files or a built `bin` folder**. The author does not support modified programs; do not send them questions about this project.
+- The optional sound effect set from the author's site is copyright dorari.
 - The code and documents in this repository are under the [PolyForm Noncommercial License 1.0.0](LICENSE): free to use, change and share for non-commercial purposes.
 - cnc-ddraw is used under its MIT license; see [LICENSES](LICENSES).
 

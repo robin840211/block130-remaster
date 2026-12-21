@@ -45,6 +45,8 @@
    | 大小 | 311,296 bytes |
    | SHA-256 | `1337d1dbb6ddace64d9b68193ce12f7f1f3b43140baf58b46804f145fbafd8ea` |
 
+   原作當年以免費軟體壓縮檔 `block130.lzh`（2000 年 11 月）發布。作者網站（kusoge.net，更早位於 interq.or.jp）已不存在，本專案也無法提供該檔案；請在網頁典藏中尋找該網站的 BLOCK 下載頁，解壓縮後（7-Zip 可開啟 `.lzh`）用上面的數值核對。
+
 2. 在 repo 根目錄用 PowerShell 執行：
 
    ```powershell
@@ -58,7 +60,7 @@
 
 ### 音效（選用）
 
-BLOCK 1.30 本來就不附音效，由玩家自行放入 WAV 檔。想要有聲音，請在建置前把檔案放進 `assets\wave\original`（需要第二組時再放 `assets\wave\arcade`）。沒有放也能建置與遊玩，只是沒有聲音。
+`block130.lzh` 壓縮檔內沒有音效，遊戲會播放玩家放進 `wave` 資料夾的 WAV 檔。作者的下載頁曾提供一組由 dorari 製作的選用音效檔（著作權屬於 dorari），後來某些轉載版本也附了自己的一組；本專案都不提供。想要有聲音，請在建置前把檔案放進 `assets\wave\original`（需要第二組時再放 `assets\wave\arcade`）。沒有放也能建置與遊玩，只是沒有聲音。
 
 檔名固定為：`ball`、`bgm`、`big`、`block`、`block2`、`change`、`clear`、`close`、`ending`、`error`、`gameover`、`item`、`mugen`、`nameentry`、`open`、`pad`、`ranking`、`reverse`、`small`、`title`，副檔名皆為 `.wav`。
 
@@ -85,7 +87,8 @@ TIME TRIAL MODE 連續挑戰 50 關並計時，全部通過後解鎖可任意選
 ## 法律聲明
 
 - 本專案為非官方的同好作品，與原作者無關。
-- BLOCK 1.30 的著作權屬於 KENTA(22)，其音效處理使用 Styx 的 EZSound System。原作條款禁止散布程式的全部或一部分，因此**請勿分享原版檔案或建置完成的 `bin` 資料夾**。
+- BLOCK 1.30 的著作權屬於 KENTA(22)，其音效處理使用 Styx 的 EZSound System。原作條款禁止散布程式的全部或一部分，因此**請勿分享原版檔案或建置完成的 `bin` 資料夾**。作者不支援經過修改的程式，請勿就本專案向作者提問。
+- 作者網站上的選用音效檔著作權屬於 dorari。
 - 本 repo 的程式碼與文件採用 [PolyForm Noncommercial License 1.0.0](LICENSE)：非商業用途可自由使用、修改與分享。
 - cnc-ddraw 依其 MIT 授權使用，見 [LICENSES](LICENSES)。
 
