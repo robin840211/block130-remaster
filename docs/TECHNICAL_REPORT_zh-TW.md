@@ -13,7 +13,7 @@ flowchart TD
     EXE[block130.exe：原遊戲程式與內嵌素材]
     SHIM[B130D.dll：自製相容與功能擴充]
     RENDER[B130R.dll：cnc-ddraw 顯示相容層]
-    SCREEN[GDI 視窗輸出：960×720]
+    SCREEN[OpenGL 視窗輸出：960×720]
     OLD[原 EXE 函式：物理、字型、音效、動畫、狀態機]
     FILES[wave 音效包、custom 關卡、設定與紀錄]
     EXE -->|匯入 DirectDrawCreate| SHIM
@@ -111,7 +111,7 @@ atlas_y = floor(s / 10) * 27 + 1 + y
 
 第三項來自實際故障定位：改成視窗後，初始化期間的 `WM_ACTIVATEAPP` 可能提早進入 surface 恢復；原處理只檢查 DirectDraw 物件，但 sprite surface 尚未配置，曾在 `0x4025a6` 觸發空指標存取。改檢查更晚建立的 sprite surface，補上了這個初始化順序缺口。
 
-`B130R.dll` 以 cnc-ddraw 相容介面承接原遊戲的 DirectDraw 操作。交付設定採 GDI 呈現、960×720 視窗、nearest-neighbor 縮放及約 60 Hz 的 Flip 模擬。遊戲內部仍以 640×480 計算座標；視窗變大由顯示層處理，碰撞座標因此能沿用。
+`B130R.dll` 以 cnc-ddraw 相容介面承接原遊戲的 DirectDraw 操作。交付設定採 OpenGL 呈現（無法使用時退回 GDI）、960×720 視窗、nearest-neighbor 縮放及約 60 Hz 的 Flip 模擬。遊戲內部仍以 640×480 計算座標；視窗變大由顯示層處理，碰撞座標因此能沿用。
 
 此外，原圖集上傳路徑換成直接讀取 DIB 像素、Lock surface、依 pitch 寫入索引像素、Unlock，再設定色鍵。這確保原始圖集中具有語意的索引值能進入相容 surface。
 

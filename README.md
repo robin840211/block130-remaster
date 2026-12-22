@@ -31,7 +31,7 @@ The original program still runs the game. This project adds a small DLL beside i
 
 ## Using the patcher
 
-1. Run `Block130Patcher.exe`. Paste the original game folder into **Game folder**, use **Browse**, or drop the folder or `block130.exe` onto the window.
+1. Get `Block130Patcher.exe` from this repository's Releases, or [build it](docs/BUILD.md), and run it. Paste the original game folder into **Game folder**, use **Browse**, or drop the folder or `block130.exe` onto the window.
 2. Check **Output folder**. The default is a sibling folder ending in `-remaster`. To update, close the game and choose the existing Remaster folder.
 3. Optionally place `block_wave.zip` and `block_wave_arcade.zip` beside the patcher to fill **Original** and **Arcade** automatically. You can also browse for a ZIP or paste a WAV folder. Blank fields preserve installed sounds.
 4. Click **Patch** and run `block130.exe` in the output folder. Updates replace the program files, `ddraw.ini` and matching selected sounds while preserving saves, records and custom levels.
@@ -43,9 +43,11 @@ Open **Licenses** for the project and bundled component terms. See [Build instru
 | Size | 311,296 bytes |
 | SHA-256 | `1337d1dbb6ddace64d9b68193ce12f7f1f3b43140baf58b46804f145fbafd8ea` |
 
+The game was distributed as the freeware archive `block130.lzh` (November 2000). The author's site (kusoge.net, earlier under interq.or.jp) is no longer online and this project cannot provide the file; look for the site's BLOCK download page in a web archive and extract the archive (7-Zip opens `.lzh`). The patcher accepts only the file matching the values above.
+
 ### Sound (optional)
 
-The `block130.lzh` archive contains no sound; the game plays whatever WAV files the player puts in its `wave` folder. The author's download page offered an optional sound effect set contributed by dorari, who holds its copyright, and some later redistributions of the game came with a set of their own. This project provides none of them. Without sound files the game builds and plays silently.
+The `block130.lzh` archive contains no sound; the game plays whatever WAV files the player puts in its `wave` folder. The author's download page offered an optional sound effect set contributed by dorari, who holds its copyright, and some later redistributions of the game came with a set of their own. This project provides none of them. Without sound files the game plays silently.
 
 Put your own WAV files in `wave/custom` inside the output folder and select **SOUND PACK: CUSTOM** in OPTIONS. Updates preserve that folder.
 
@@ -56,7 +58,6 @@ The file names are fixed: `ball`, `bgm`, `big`, `block`, `block2`, `change`, `cl
 | Problem | What to do |
 | --- | --- |
 | **Patch** disabled | Your `block130.exe` is a different version or was modified; use an untouched 1.30 |
-| `MSVC x86 tools not found` | Install the **Desktop development with C++** workload |
 | The picture shimmers or shows nothing | In `ddraw.ini`, change `renderer=opengl` to `direct3d9` or `gdi` |
 
 ## Controls
@@ -74,12 +75,12 @@ TIME TRIAL MODE plays all 50 stages against the clock. Finishing it unlocks FREE
 ## Legal
 
 - This is an unofficial fan project and is not affiliated with the original author.
-- BLOCK 1.30 is copyright KENTA(22); its sound code uses the EZSound System by Styx. The original terms forbid redistributing the program in whole or in part, so **please do not share the original files or a built `bin` folder**. The author does not support modified programs; do not send them questions about this project.
+- BLOCK 1.30 is copyright KENTA(22); its sound code uses the EZSound System by Styx. The author does not support modified programs; do not send them questions about this project.
 - The optional sound effect set from the author's site is copyright dorari.
 - The code and documents in this repository are under the [PolyForm Noncommercial License 1.0.0](LICENSE): free to use, change and share for non-commercial purposes.
 - cnc-ddraw and miniz each use an MIT license. See [LICENSES](LICENSES).
 
-If you hold rights in the original game and want something here changed or removed, please open an issue.
+Notice: the original terms forbid redistributing that program in whole or in part. Please read and follow them before using this project. Content here may be changed or removed without notice at the request of a rights holder; to make such a request, please open an issue.
 
 ## More
 
