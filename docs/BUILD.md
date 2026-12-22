@@ -6,18 +6,18 @@
 
 The renderer stores and composites the original 640×480 indexed surfaces in memory, then presents through OpenGL (GDI scaling shimmered on some 1600×900 displays; the renderer falls back to GDI if OpenGL is unavailable) at the configured window size. `ddraw.ini` sets `game_handles_close=true`, so the window close button and Alt+F4 reach the game's own close path, which saves records and settings; without it the renderer ends the process directly and nothing is saved. It also uses 960×720, nearest-neighbor scaling, 60 Hz flip emulation, and windowed presentation. The game keeps its original rules, graphics, sound engine, and save format.
 
-OPTIONS includes a SOUND PACK row with two choices: ORIGINAL and ARCADE. Clicking it reloads the selected pack immediately and plays its title sound. Selection is stored in the executable-adjacent `block130-modern.ini`, section `Audio`, key `SoundPack`; the initial value is `original`. Files load from `wave/original` or `wave/arcade` relative to the executable. Missing sounds follow the original loader's silent empty-slot behavior.
+OPTIONS includes a SOUND PACK row with three choices: ORIGINAL, ARCADE and CUSTOM. Clicking it reloads the selected pack immediately and plays its title sound. Selection is stored in the executable-adjacent `block130-modern.ini`, section `Audio`, key `SoundPack`; the initial value is `original`. Files load from `wave/original`, `wave/arcade` or `wave/custom` relative to the executable. Missing sounds follow the original loader's silent empty-slot behavior.
 
 ## Build
 
-From the repository root, with Python and Visual Studio 2022 C++ tools and the original game files in `original/`:
+Open `block130-remaster.sln` with Visual Studio 2022 (Desktop development with C++) and build Release / Win32. Alternatively, run these commands in Developer PowerShell. The first builds the standalone tool. The second installs the game from your local copy.
 
 ```powershell
-& .\tools\build_compat.ps1
-python .\tools\build_patch.py
+msbuild .\block130-remaster.sln /m
+Start-Process .\release\Block130Patcher.exe -ArgumentList '--source original --output bin' -Wait -NoNewWindow
 ```
 
-The package is written to `bin/`. Rebuilding updates the program files in place and keeps an existing `block130.dat`, `block130.sys` and settings. The patch builder verifies the original EXE and the pinned renderer SHA-256. The sound packs come from `assets/wave/original` and `assets/wave/arcade`, which are kept locally and are not part of the repository; `assets/arcade-wave-sources.json` records the source and hash of every arcade recording. The builder also keeps `block130-modern.ini` with the other settings. `patch-manifest.json` records the resulting hashes, sound assets, and byte edits.
+The first build downloads and verifies cnc-ddraw 7.1.0.0 and miniz 3.1.2. The cache and intermediate files live in `obj/`. The offline patcher embeds both DLLs, configuration and licenses. Add `--original assets/wave/original --arcade assets/wave/arcade` or pass ZIP paths to install optional sounds. The output `patch-manifest.json` records game, DLL and sound hashes. Run `python tests/verify_patcher.py` with `original/block130.exe` to test the installer.
 
 | File offset | Change |
 | --- | --- |

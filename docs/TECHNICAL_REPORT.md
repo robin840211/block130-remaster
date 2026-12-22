@@ -156,7 +156,7 @@ C structures and compile-time size/offset checks fix the native block size at `0
 
 ## 7. Integrating each extension
 
-The rooster sound pack comes from an archived Loxa 2000 distribution. Archive provenance, WAV hashes, and original-name mappings are recorded in the [sound manifest](../assets/arcade-wave-sources.json). The current choices are ORIGINAL and ARCADE.
+The rooster sound pack comes from an archived Loxa 2000 distribution. Archive provenance, WAV hashes, and original-name mappings are recorded in the [sound manifest](../assets/arcade-wave-sources.json). The current choices are ORIGINAL, ARCADE and CUSTOM.
 
 Twenty original sound-load CALLs route through a path adapter selecting `wave/original` or `wave/arcade`. The original engine creates and plays the buffers. Switching releases old slots, loads the new pack, restores each slot's default attenuation, and reapplies BGM/SE switches. Slots are grouped by purpose; DirectSound secondary-buffer attenuation mutes each group while retaining master volume and playback position. Settings persist in `block130-modern.ini`. Missing or invalid sounds retain the loader's empty-slot handling.
 
@@ -245,17 +245,17 @@ For easier sharing, a single distribution package is the most direct choice. For
 | [src/editor.c](../src/editor.c) | Editor, trials, title menu, dialogs, version text, and input flow. |
 | [src/level_file.c](../src/level_file.c) | TXT parsing, validation, and writing. |
 | [tools/build_compat.ps1](../tools/build_compat.ps1) | MSVC x86 `/O2 /MT /LD /W4 /WX`; produces `obj/B130D.dll` and a source manifest. |
-| [tools/build_patch.py](../tools/build_patch.py) | Original EXE verification, three byte patches, renderer and audio packaging. |
+| [patcher/install.cpp](../patcher/install.cpp) | Original EXE verification, three byte patches, renderer and audio packaging. |
 | [tools/Invoke-Recovery.ps1](../tools/Invoke-Recovery.ps1) | Resource extraction and Ghidra decompilation into `analysis/generated/`. |
 | [analysis/SOURCE_MAP.md](../analysis/SOURCE_MAP.md) | Resource formats, addresses, memory layout, and recovery operations. |
 
 From the repository root, rebuild the extension and update the game directory:
 
 ```powershell
-& .\tools\build_compat.ps1
-python .\tools\build_patch.py
+msbuild .\block130-remaster.sln /m
+Start-Process .\release\Block130Patcher.exe -ArgumentList '--source original --output bin' -Wait -NoNewWindow
 ```
 
-The builder defaults to input `original/` and output `bin/`, and packages sound assets from `assets/wave/`. It downloads the pinned cnc-ddraw version when the local cache is absent. Rebuilding an existing `bin/` replaces the program files and keeps settings, records and custom stages. The builder checks source hashes to keep the DLL and source aligned.
+The first build downloads and verifies cnc-ddraw 7.1.0.0 and miniz 3.1.2. The cache and intermediate files live in `obj/`. The offline patcher embeds both DLLs, configuration and licenses. Add `--original assets/wave/original --arcade assets/wave/arcade` or pass ZIP paths to install optional sounds. The output `patch-manifest.json` records game, DLL and sound hashes. Run `python tests/verify_patcher.py` with `original/block130.exe` to test the installer.
 
 The extension rests on four recovered contracts: fixed version/addresses, native structures, correct calling conventions, and reproducible image/state verification. DLL loading connects new code to the original game; reverse engineering establishes the shared rules that let them operate together.

@@ -1,0 +1,17 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <Deps>$(Root)obj\deps</Deps>
+  </PropertyGroup>
+  <Target Name="PreparePackages" BeforeTargets="PrepareForBuild">
+    <MakeDir Directories="$(Deps)" />
+    <DownloadFile SourceUrl="https://github.com/FunkyFr3sh/cnc-ddraw/releases/download/v7.1.0.0/cnc-ddraw.zip"
+                  DestinationFolder="$(Root)obj" Condition="!Exists('$(Root)obj\cnc-ddraw.zip')" />
+    <DownloadFile SourceUrl="https://github.com/richgel999/miniz/releases/download/3.1.2/miniz-3.1.2.zip"
+                  DestinationFolder="$(Deps)" DestinationFileName="miniz.zip" Condition="!Exists('$(Deps)\miniz.zip')" />
+    <VerifyFileHash File="$(Root)obj\cnc-ddraw.zip" Hash="0B13AB89A64C9918189B1DADD449EF6ED3CB3B7B19CABD96D8ADBD95505BB908" />
+    <VerifyFileHash File="$(Deps)\miniz.zip" Hash="F0446D863F9C19926AD9483C523FDC42E42B8D4A6A431D27E09D49C79A140D9A" />
+    <Unzip SourceFiles="$(Root)obj\cnc-ddraw.zip" DestinationFolder="$(Deps)" Include="ddraw.dll" />
+    <Unzip SourceFiles="$(Deps)\miniz.zip" DestinationFolder="$(Deps)" Include="miniz.c;miniz.h" />
+    <VerifyFileHash File="$(Deps)\ddraw.dll" Hash="85E0F7D530DFDA134793A57CB3E76B0287DCC96892EE57162DD68F47283B03A9" />
+  </Target>
+</Project>

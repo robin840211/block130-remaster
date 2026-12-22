@@ -4,7 +4,7 @@
 
 An unofficial patch and extension for **BLOCK 1.30**, a freeware breakout game for Windows released by KENTA(22) in 2000.
 
-The original program still runs the game. This project adds a small DLL beside it that fixes it for current Windows and adds a few features. **The repository contains none of the original game's files; you supply your own copy and build the package yourself.**
+The original program still runs the game. This project adds a small DLL beside it that fixes it for current Windows and adds a few features. **Supply your own copy of BLOCK 1.30.**
 
 ## What changes from the original
 
@@ -29,40 +29,25 @@ The original program still runs the game. This project adds a small DLL beside i
 - Physics, collisions, items, the 50 stages and the ranking rules all run from the original code.
 - `block130.dat` and `block130.sys` keep their format, so existing records carry over.
 
-## Build it yourself
+## Using the patcher
 
-You need:
+1. Run `Block130Patcher.exe`. Paste the original game folder into **Game folder**, use **Browse**, or drop the folder or `block130.exe` onto the window.
+2. Check **Output folder**. The default is a sibling folder ending in `-remaster`. To update, close the game and choose the existing Remaster folder.
+3. Optionally place `block_wave.zip` and `block_wave_arcade.zip` beside the patcher to fill **Original** and **Arcade** automatically. You can also browse for a ZIP or paste a WAV folder. Blank fields preserve installed sounds.
+4. Click **Patch** and run `block130.exe` in the output folder. Updates replace the program files, `ddraw.ini` and matching selected sounds while preserving saves, records and custom levels.
 
-- Windows
-- Python 3
-- Visual Studio 2022 or Build Tools, with **Desktop development with C++**
-- Your own copy of BLOCK 1.30
+Open **Licenses** for the project and bundled component terms. See [Build instructions](docs/BUILD.md) to compile from source.
 
-1. Create a folder named `original` in the repository root and put your `block130.exe` in it. It must be this exact file, or the build stops:
-
-   | | |
-   | --- | --- |
-   | Size | 311,296 bytes |
-   | SHA-256 | `1337d1dbb6ddace64d9b68193ce12f7f1f3b43140baf58b46804f145fbafd8ea` |
-
-   The game was distributed as the freeware archive `block130.lzh` (November 2000). The author's site (kusoge.net, earlier under interq.or.jp) is no longer online and this project cannot provide the file; look for the site's BLOCK download page in a web archive, extract the archive (7-Zip opens `.lzh`), and check the result against the values above.
-
-2. From the repository root, in PowerShell:
-
-   ```powershell
-   & .\tools\build_compat.ps1
-   python .\tools\build_patch.py
-   ```
-
-3. Run `bin\block130.exe`.
-
-The second step downloads the pinned [cnc-ddraw](https://github.com/FunkyFr3sh/cnc-ddraw) v7.1.0.0 renderer once. Rebuilding keeps your records and settings in `bin`.
+| Original executable | Expected value |
+| --- | --- |
+| Size | 311,296 bytes |
+| SHA-256 | `1337d1dbb6ddace64d9b68193ce12f7f1f3b43140baf58b46804f145fbafd8ea` |
 
 ### Sound (optional)
 
 The `block130.lzh` archive contains no sound; the game plays whatever WAV files the player puts in its `wave` folder. The author's download page offered an optional sound effect set contributed by dorari, who holds its copyright, and some later redistributions of the game came with a set of their own. This project provides none of them. Without sound files the game builds and plays silently.
 
-The simplest way to add sound is to put your WAV files in `bin\wave\custom` and choose **SOUND PACK: CUSTOM** in OPTIONS. That folder is created by the build and is never replaced by a rebuild. The ORIGINAL and ARCADE packs are filled at build time from `assets\wave\original` and `assets\wave\arcade`, if you put files there. A missing file or folder is simply skipped.
+Put your own WAV files in `wave/custom` inside the output folder and select **SOUND PACK: CUSTOM** in OPTIONS. Updates preserve that folder.
 
 The file names are fixed: `ball`, `bgm`, `big`, `block`, `block2`, `change`, `clear`, `close`, `ending`, `error`, `gameover`, `item`, `mugen`, `nameentry`, `open`, `pad`, `ranking`, `reverse`, `small`, `title`, each ending in `.wav`.
 
@@ -70,9 +55,9 @@ The file names are fixed: `ball`, `bgm`, `big`, `block`, `block2`, `change`, `cl
 
 | Problem | What to do |
 | --- | --- |
-| `SHA-256 does not match` | Your `block130.exe` is a different version or was modified; use an untouched 1.30 |
+| **Patch** disabled | Your `block130.exe` is a different version or was modified; use an untouched 1.30 |
 | `MSVC x86 tools not found` | Install the **Desktop development with C++** workload |
-| The picture shimmers or shows nothing | In `bin\ddraw.ini`, change `renderer=opengl` to `direct3d9` or `gdi` |
+| The picture shimmers or shows nothing | In `ddraw.ini`, change `renderer=opengl` to `direct3d9` or `gdi` |
 
 ## Controls
 
@@ -92,7 +77,7 @@ TIME TRIAL MODE plays all 50 stages against the clock. Finishing it unlocks FREE
 - BLOCK 1.30 is copyright KENTA(22); its sound code uses the EZSound System by Styx. The original terms forbid redistributing the program in whole or in part, so **please do not share the original files or a built `bin` folder**. The author does not support modified programs; do not send them questions about this project.
 - The optional sound effect set from the author's site is copyright dorari.
 - The code and documents in this repository are under the [PolyForm Noncommercial License 1.0.0](LICENSE): free to use, change and share for non-commercial purposes.
-- cnc-ddraw is used under its MIT license; see [LICENSES](LICENSES).
+- cnc-ddraw and miniz each use an MIT license. See [LICENSES](LICENSES).
 
 If you hold rights in the original game and want something here changed or removed, please open an issue.
 

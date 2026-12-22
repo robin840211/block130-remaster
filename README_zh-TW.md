@@ -4,7 +4,7 @@
 
 **BLOCK 1.30** 的非官方修補與擴充。原作是 KENTA(22) 於 2000 年發布的 Windows 免費打磚塊遊戲。
 
-遊戲本體仍由原版程式執行，本專案只在旁邊加上一個小型 DLL，讓它能在現在的 Windows 上正常運作，並補上幾項功能。**本 repo 不含原版遊戲的任何檔案，需自備原版並自行建置。**
+遊戲本體仍由原版程式執行，本專案只在旁邊加上一個小型 DLL，讓它能在現在的 Windows 上正常運作，並補上幾項功能。**請自備原版 BLOCK 1.30。**
 
 ## 與原版的差異
 
@@ -29,40 +29,25 @@
 - 物理、碰撞、道具、50 關內容與排行榜規則都由原版程式碼執行。
 - `block130.dat` 與 `block130.sys` 格式不變，原有紀錄可直接沿用。
 
-## 自行建置
+## 使用 Patcher
 
-需要：
+1. 執行 `Block130Patcher.exe`。在 **Game folder** 貼上原版目錄、按 **Browse** 選取，或將資料夾或 `block130.exe` 拖到視窗。
+2. 確認 **Output folder**。預設在原版旁建立名稱加上 `-remaster` 的目錄。更新時請先關閉遊戲，再選擇既有的 Remaster 目錄。
+3. 可選用 **Original** 和 **Arcade** 音效。將 `block_wave.zip`、`block_wave_arcade.zip` 放在 Patcher 旁即可自動帶入，也可選取 ZIP 或貼上 WAV 目錄。留空會保留已安裝的音效。
+4. 按 **Patch**，完成後執行輸出目錄內的 `block130.exe`。更新會替換程式、`ddraw.ini` 與指定的同名音效，保留存檔、紀錄與自訂關卡。
 
-- Windows
-- Python 3
-- Visual Studio 2022 或 Build Tools，並安裝「**使用 C++ 的桌面開發**」
-- 自己的 BLOCK 1.30
+**Licenses** 可查看專案與隨附元件的授權。自行編譯請見[建置說明](docs/BUILD_zh-TW.md)。
 
-1. 在 repo 根目錄建立 `original` 資料夾，把 `block130.exe` 放進去。必須是下面這個檔案，否則建置會停止：
-
-   | | |
-   | --- | --- |
-   | 大小 | 311,296 bytes |
-   | SHA-256 | `1337d1dbb6ddace64d9b68193ce12f7f1f3b43140baf58b46804f145fbafd8ea` |
-
-   原作當年以免費軟體壓縮檔 `block130.lzh`（2000 年 11 月）發布。作者網站（kusoge.net，更早位於 interq.or.jp）已不存在，本專案也無法提供該檔案；請在網頁典藏中尋找該網站的 BLOCK 下載頁，解壓縮後（7-Zip 可開啟 `.lzh`）用上面的數值核對。
-
-2. 在 repo 根目錄用 PowerShell 執行：
-
-   ```powershell
-   & .\tools\build_compat.ps1
-   python .\tools\build_patch.py
-   ```
-
-3. 執行 `bin\block130.exe`。
-
-第二步會下載一次固定版本的 [cnc-ddraw](https://github.com/FunkyFr3sh/cnc-ddraw) v7.1.0.0 渲染器。重新建置會保留 `bin` 內的紀錄與設定。
+| 原始檔案 | 驗證值 |
+| --- | --- |
+| 大小 | 311,296 bytes |
+| SHA-256 | `1337d1dbb6ddace64d9b68193ce12f7f1f3b43140baf58b46804f145fbafd8ea` |
 
 ### 音效（選用）
 
 `block130.lzh` 壓縮檔內沒有音效，遊戲會播放玩家放進 `wave` 資料夾的 WAV 檔。作者的下載頁曾提供一組由 dorari 製作的選用音效檔（著作權屬於 dorari），後來某些轉載版本也附了自己的一組；本專案都不提供。沒有音效檔也能建置與遊玩，只是沒有聲音。
 
-加入音效最簡單的方式，是把 WAV 檔放進 `bin\wave\custom`，再到 OPTIONS 選擇 **SOUND PACK: CUSTOM**。這個資料夾由建置時建立，重新建置不會覆蓋它。ORIGINAL 與 ARCADE 則是在建置時從 `assets\wave\original` 與 `assets\wave\arcade` 複製（有放檔案才會有）。缺少的檔案或資料夾會直接略過。
+把自己的 WAV 放在輸出目錄的 `wave/custom`，並在 OPTIONS 選擇 **SOUND PACK: CUSTOM**。更新會保留這個資料夾。
 
 檔名固定為：`ball`、`bgm`、`big`、`block`、`block2`、`change`、`clear`、`close`、`ending`、`error`、`gameover`、`item`、`mugen`、`nameentry`、`open`、`pad`、`ranking`、`reverse`、`small`、`title`，副檔名皆為 `.wav`。
 
@@ -70,9 +55,9 @@
 
 | 問題 | 處理方式 |
 | --- | --- |
-| `SHA-256 does not match` | `block130.exe` 版本不同或被修改過，請使用未更動的 1.30 |
+| **Patch** 無法選取 | `block130.exe` 版本不同或被修改過，請使用未更動的 1.30 |
 | `MSVC x86 tools not found` | 安裝「使用 C++ 的桌面開發」工作負載 |
-| 畫面抖動或沒有畫面 | 把 `bin\ddraw.ini` 的 `renderer=opengl` 改成 `direct3d9` 或 `gdi` |
+| 畫面抖動或沒有畫面 | 把 `ddraw.ini` 的 `renderer=opengl` 改成 `direct3d9` 或 `gdi` |
 
 ## 操作
 
@@ -92,7 +77,7 @@ TIME TRIAL MODE 連續挑戰 50 關並計時，全部通過後解鎖可任意選
 - BLOCK 1.30 的著作權屬於 KENTA(22)，其音效處理使用 Styx 的 EZSound System。原作條款禁止散布程式的全部或一部分，因此**請勿分享原版檔案或建置完成的 `bin` 資料夾**。作者不支援經過修改的程式，請勿就本專案向作者提問。
 - 作者網站上的選用音效檔著作權屬於 dorari。
 - 本 repo 的程式碼與文件採用 [PolyForm Noncommercial License 1.0.0](LICENSE)：非商業用途可自由使用、修改與分享。
-- cnc-ddraw 依其 MIT 授權使用，見 [LICENSES](LICENSES)。
+- cnc-ddraw 與 miniz 各依其 MIT 授權使用，見 [LICENSES](LICENSES)。
 
 若您擁有原作的權利，並希望這裡的內容修改或移除，請開 issue 告知。
 

@@ -158,7 +158,7 @@ relative_distance = target_address - (patch_address + 5)
 
 **七、各項擴充如何接上原系統**
 
-音效包先從歷史發行包取得素材。公雞叫版本出自 Loxa 2000 年發行包的封存副本。原封存包、WAV 雜湊及原始檔名對應保存在 [音效來源 manifest](../assets/arcade-wave-sources.json)。目前固定提供 ORIGINAL／ARCADE。
+音效包先從歷史發行包取得素材。公雞叫版本出自 Loxa 2000 年發行包的封存副本。原封存包、WAV 雜湊及原始檔名對應保存在 [音效來源 manifest](../assets/arcade-wave-sources.json)。目前提供 ORIGINAL／ARCADE／CUSTOM。
 
 實作上把原先 20 個載入音效的 CALL 接到路徑轉換函式，改從 `wave/original` 或 `wave/arcade` 讀取，仍使用原音效引擎建立與播放音效。切換時釋放舊 slot、載入新包並將各 slot 音量設回既定預設值，再套用目前的 BGM／SE 開關。BGM／SE 開關依用途分類 slot，對 DirectSound secondary buffer 套用靜音衰減，保留主音量與播放位置；設定寫入 `block130-modern.ini`。缺少或無效音效沿用空 slot 的簡單處理。
 
@@ -247,17 +247,17 @@ TRY AGAIN 立即重建 READY，並把收合中的暫停視窗交回原生 pause 
 | [src/editor.c](../src/editor.c) | 編輯器、試玩、主選單、彈窗、版本文字與輸入流程。 |
 | [src/level_file.c](../src/level_file.c) | TXT 解析、驗證與輸出。 |
 | [tools/build_compat.ps1](../tools/build_compat.ps1) | MSVC x86 編譯，`/O2 /MT /LD /W4 /WX`，產生 `obj/B130D.dll` 與來源 manifest。 |
-| [tools/build_patch.py](../tools/build_patch.py) | 核對原 EXE、三處固定修補、渲染器與音效資產包裝。 |
+| [patcher/install.cpp](../patcher/install.cpp) | 核對原 EXE、三處固定修補、渲染器與音效資產包裝。 |
 | [tools/Invoke-Recovery.ps1](../tools/Invoke-Recovery.ps1) | 擷取資源並以 Ghidra 反編譯，輸出到 `analysis/generated/`。 |
 | [analysis/SOURCE_MAP_zh-TW.md](../analysis/SOURCE_MAP_zh-TW.md) | 資源格式、函式位址、記憶體與恢復操作。 |
 
 在專案根目錄內，重建擴充 DLL 並更新遊戲資料夾：
 
 ```powershell
-& .\tools\build_compat.ps1
-python .\tools\build_patch.py
+msbuild .\block130-remaster.sln /m
+Start-Process .\release\Block130Patcher.exe -ArgumentList '--source original --output bin' -Wait -NoNewWindow
 ```
 
-預設輸入為 `original/` 保存的原版，預設輸出為 `bin/`，音效取自 `assets/wave/`；本機缺少 cnc-ddraw 快取時，builder 會連線下載固定版本。對既有 `bin/` 重建時只更換程式檔，並保留設定、紀錄與自訂關卡。對應來源雜湊由 builder 檢查，避免程式碼與 DLL 版本錯配。
+首次建置會下載並核對 cnc-ddraw 7.1.0.0 和 miniz 3.1.2。快取與編譯中繼檔位於 `obj/`。Patcher 內嵌兩個 DLL、設定與授權，可離線使用。命令列可加上 `--original assets/wave/original --arcade assets/wave/arcade` 或指定 ZIP。輸出目錄的 `patch-manifest.json` 記錄遊戲、DLL 與音效雜湊。使用 Python 可執行 `python tests/verify_patcher.py`，測試需要 `original/block130.exe`。
 
 目前可持續擴充的基礎，來自四項已建立的契約：固定版本與地址、原生資料結構、正確的函式呼叫規約，以及可重現的畫面／狀態驗證。DLL 讓這些新程式能進入原遊戲；逆向分析建立的契約，則讓新舊程式能以相同規則共同運作。

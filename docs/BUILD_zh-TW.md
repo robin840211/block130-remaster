@@ -6,18 +6,18 @@
 
 渲染器在記憶體保存並合成原本 640×480 的索引 surface，再透過 OpenGL（部分 1600×900 螢幕上 GDI 縮放會抖動；OpenGL 無法使用時渲染器會退回 GDI） 以設定的視窗大小呈現。`ddraw.ini` 設定 `game_handles_close=true`，讓視窗關閉鈕與 Alt+F4 進入遊戲自己的關閉流程並儲存紀錄與設定；若未設定，渲染器會直接結束行程而不儲存。另外使用 960×720、nearest-neighbor 縮放、60 Hz Flip 模擬與視窗模式。遊戲沿用原有規則、圖像、音效引擎與存檔格式。
 
-OPTIONS 的 SOUND PACK 列提供 ORIGINAL 與 ARCADE。點選後立即重新載入音效包並播放開場音效。選擇存於 EXE 同目錄的 `block130-modern.ini`，區段為 `Audio`、鍵名為 `SoundPack`，初始值為 `original`。音效由 EXE 相對路徑 `wave/original` 或 `wave/arcade` 載入。缺少音效時沿用原載入器的靜默空 slot 處理。
+OPTIONS 的 SOUND PACK 列提供 ORIGINAL、ARCADE 與 CUSTOM。點選後立即重新載入音效包並播放開場音效。選擇存於 EXE 同目錄的 `block130-modern.ini`，區段為 `Audio`、鍵名為 `SoundPack`，初始值為 `original`。音效由 EXE 相對路徑 `wave/original` 、`wave/arcade` 或 `wave/custom` 載入。缺少音效時沿用原載入器的靜默空 slot 處理。
 
 ## 建置
 
-在專案根目錄執行，需有 Python 與 Visual Studio 2022 C++ 工具：
+使用 Visual Studio 2022 的「使用 C++ 的桌面開發」開啟 `block130-remaster.sln`，建置 Release / Win32。也可在 Developer PowerShell 執行下列指令。第一行產生單檔工具，第二行用本機原版建立遊戲目錄。
 
 ```powershell
-& .\tools\build_compat.ps1
-python .\tools\build_patch.py
+msbuild .\block130-remaster.sln /m
+Start-Process .\release\Block130Patcher.exe -ArgumentList '--source original --output bin' -Wait -NoNewWindow
 ```
 
-套件寫入 `bin/`。對既有 `bin/` 重建時只更換程式檔，並保留 `block130.dat`、`block130.sys`、`block130-modern.ini` 等設定與紀錄。建置工具核對原始 EXE（`original/block130.exe`）與固定渲染器的 SHA-256。音效包取自 `assets/wave/original`（18 個 WAV）與 `assets/wave/arcade`（20 個 WAV），這兩個目錄只保存在本機，不屬於版本庫；`assets/arcade-wave-sources.json` 記錄每個 arcade 錄音的來源與雜湊。`patch-manifest.json` 記錄產物雜湊、音效資產與位元組修改。
+首次建置會下載並核對 cnc-ddraw 7.1.0.0 和 miniz 3.1.2。快取與編譯中繼檔位於 `obj/`。Patcher 內嵌兩個 DLL、設定與授權，可離線使用。命令列可加上 `--original assets/wave/original --arcade assets/wave/arcade` 或指定 ZIP。輸出目錄的 `patch-manifest.json` 記錄遊戲、DLL 與音效雜湊。使用 Python 可執行 `python tests/verify_patcher.py`，測試需要 `original/block130.exe`。
 
 | 檔案偏移 | 修改 |
 | --- | --- |
