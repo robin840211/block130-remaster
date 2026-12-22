@@ -23,6 +23,11 @@ def prepare(source, folder, settings=None):
                 audio.setparams(params)
                 sample = b'\x80' if params.sampwidth == 1 else b'\0' * params.sampwidth
                 audio.writeframes(sample * params.nchannels * params.nframes)
+    custom = folder / 'wave' / 'custom'
+    custom.mkdir()
+    for name in ('title.wav', 'ball.wav'):
+        if (folder / 'wave' / 'arcade' / name).exists():
+            shutil.copyfile(folder / 'wave' / 'arcade' / name, custom / name)
     if settings:
         shutil.copyfile(settings, folder / 'block130-modern.ini')
 
@@ -74,6 +79,10 @@ def exercise(process, hwnd, folder):
     capture_surface(process, folder / 'options-arcade.png')
     mouse.click(320, 248)
     time.sleep(0.2)
+    result['custom'] = buffers(process, 'custom', 2)
+    capture_surface(process, folder / 'options-custom.png')
+    mouse.click(320, 248)
+    time.sleep(0.2)
     result['switched_back'] = buffers(process, 'original', 18)
     mouse.click(320, 248)
     time.sleep(0.2)
@@ -118,11 +127,14 @@ def missing(process, hwnd, folder):
     mouse.click(320, 248)
     time.sleep(0.2)
     buffers(process, 'arcade', 0)
+    mouse.click(320, 248)
+    time.sleep(0.2)
+    buffers(process, 'custom', 0)
     capture_surface(process, folder / 'options-without-audio.png')
     mouse.click(320, 296)
     time.sleep(1.5)
     assert u32(process, 0x4B8D38) == 1
-    return {'both_packs_absent': True, 'options_remains_usable': True}
+    return {'all_packs_absent': True, 'options_remains_usable': True}
 
 
 if __name__ == '__main__':

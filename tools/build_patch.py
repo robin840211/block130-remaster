@@ -83,6 +83,8 @@ def build(source, output):
                 if wave.is_file() and wave.suffix.lower() == '.wav':
                     shutil.copyfile(wave, target / wave.name)
                     sound_packs[name][wave.name] = digest(wave.read_bytes())
+    # The player's own sounds live here; it is created once and never replaced.
+    (output / 'wave' / 'custom').mkdir(parents=True, exist_ok=True)
     for filename in ('block130.sys', 'block130.dat', 'block130-modern.ini'):
         if (source / filename).exists() and not (output / filename).exists():
             shutil.copyfile(source / filename, output / filename)

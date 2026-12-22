@@ -29,7 +29,10 @@ typedef int (__cdecl *DialogAnimate)(int);
 typedef void (__cdecl *TextDraw)(int, int, const char *, int);
 typedef int (__cdecl *TextWidth)(const char *);
 
-static const char *const pack_names[] = {"original", "arcade"};
+/* "custom" is the player's own folder; like the others it may be empty or absent. */
+static const char *const pack_names[] = {"original", "arcade", "custom"};
+static const char *const pack_labels[] = {
+    "SOUND PACK: ORIGINAL", "SOUND PACK: ARCADE", "SOUND PACK: CUSTOM"};
 static const char *const sound_names[] = {
     "block.wav", "title.wav", "ball.wav", "pad.wav", "gameover.wav",
     "bgm.wav", "clear.wav", "block2.wav", "big.wav", "small.wav",
@@ -102,7 +105,9 @@ static BOOL initialize_sound_pack(void)
     char selection[32];
     GetPrivateProfileStringA("Audio", "SoundPack", "original", selection,
                              sizeof(selection), settings_path);
-    selected_pack = _stricmp(selection, "arcade") == 0;
+    selected_pack = 0;
+    for (int i = 0; i < 3; ++i)
+        if (_stricmp(selection, pack_names[i]) == 0) selected_pack = i;
     category_enabled[0] = GetPrivateProfileIntA("Audio", "BGM", 1, settings_path) != 0;
     category_enabled[1] = GetPrivateProfileIntA("Audio", "SE", 1, settings_path) != 0;
     memcpy(slot_volumes, sound_volumes, sizeof(slot_volumes));
@@ -131,7 +136,7 @@ static void switch_sound_pack(void)
 {
     for (unsigned int slot = 0; slot < 20; ++slot)
         ((SoundFree)0x0040ddd0)(slot);
-    selected_pack = 1 - selected_pack;
+    selected_pack = (selected_pack + 1) % 3;
     for (unsigned int slot = 0; slot < 20; ++slot) {
         load_pack_sound(slot, NULL);
         ((SoundControl)0x0040e3b0)(slot, sound_volumes[slot]);
@@ -385,7 +390,7 @@ static void __cdecl draw_options(void)
         }
     }
     const char *labels[] = {"ADJUST VOLUME", "RESET YOUR DATA", "DISPLAY BROKEN BLOCKS",
-        (selected_pack ? "SOUND PACK: ARCADE" : "SOUND PACK: ORIGINAL"), "CLOSE"};
+        pack_labels[selected_pack], "CLOSE"};
     draw_option_text(1, "OPTION", 2);
     for (int i = 0; i < 5; ++i) draw_option_text(rows[i], labels[i], hover == i);
     if (cursor.x >= 0 && cursor.x <= 624 && cursor.y >= 0 && cursor.y <= 464) {

@@ -204,6 +204,8 @@ def exercise(process, hwnd, folder):
     assert mute('BGM', True, arcade_on) == arcade_on
     click(320, 312, 0.9)
     click(320, 248)
+    buffers(process, 'custom', 2)
+    click(320, 248)
     buffers(process, 'original', 18)
     assert volumes.all() == initial, 'Pack switch damaged per-slot attenuation'
     click(320, 296, 0.9)

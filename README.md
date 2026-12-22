@@ -22,7 +22,7 @@ The original program still runs the game. This project adds a small DLL beside i
 - **EXIT GAME** on the title screen, with a confirmation.
 - **ESC or right-click goes back** in menus, and name entry has a MAIN MENU item.
 - **BGM and SE switches**, and volume adjustment from every pause menu.
-- **Two sound packs** (ORIGINAL and ARCADE folders) that can be switched in OPTIONS.
+- **Three sound packs** (ORIGINAL, ARCADE and CUSTOM folders) that can be switched in OPTIONS. CUSTOM is for your own sounds.
 
 **Unchanged**
 
@@ -60,7 +60,9 @@ The second step downloads the pinned [cnc-ddraw](https://github.com/FunkyFr3sh/c
 
 ### Sound (optional)
 
-The `block130.lzh` archive contains no sound; the game plays whatever WAV files the player puts in its `wave` folder. The author's download page offered an optional sound effect set contributed by dorari, who holds its copyright, and some later redistributions of the game came with a set of their own. This project provides none of them. To have sound, put your files in `assets\wave\original` (and, if you want a second set, `assets\wave\arcade`) before building. Without them the game builds and plays silently.
+The `block130.lzh` archive contains no sound; the game plays whatever WAV files the player puts in its `wave` folder. The author's download page offered an optional sound effect set contributed by dorari, who holds its copyright, and some later redistributions of the game came with a set of their own. This project provides none of them. Without sound files the game builds and plays silently.
+
+The simplest way to add sound is to put your WAV files in `bin\wave\custom` and choose **SOUND PACK: CUSTOM** in OPTIONS. That folder is created by the build and is never replaced by a rebuild. The ORIGINAL and ARCADE packs are filled at build time from `assets\wave\original` and `assets\wave\arcade`, if you put files there. A missing file or folder is simply skipped.
 
 The file names are fixed: `ball`, `bgm`, `big`, `block`, `block2`, `change`, `clear`, `close`, `ending`, `error`, `gameover`, `item`, `mugen`, `nameentry`, `open`, `pad`, `ranking`, `reverse`, `small`, `title`, each ending in `.wav`.
 

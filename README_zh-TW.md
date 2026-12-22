@@ -22,7 +22,7 @@
 - 主畫面的 **EXIT GAME**，離開前會確認。
 - 選單中 **ESC 或右鍵返回**，輸入名稱頁面有 MAIN MENU。
 - **BGM 與 SE 開關**，每個暫停選單都能調整音量。
-- **兩組音效包**（ORIGINAL 與 ARCADE 資料夾），可在 OPTIONS 切換。
+- **三組音效包**（ORIGINAL、ARCADE 與 CUSTOM 資料夾），可在 OPTIONS 切換。CUSTOM 用來放自己的音效。
 
 **維持不變**
 
@@ -60,7 +60,9 @@
 
 ### 音效（選用）
 
-`block130.lzh` 壓縮檔內沒有音效，遊戲會播放玩家放進 `wave` 資料夾的 WAV 檔。作者的下載頁曾提供一組由 dorari 製作的選用音效檔（著作權屬於 dorari），後來某些轉載版本也附了自己的一組；本專案都不提供。想要有聲音，請在建置前把檔案放進 `assets\wave\original`（需要第二組時再放 `assets\wave\arcade`）。沒有放也能建置與遊玩，只是沒有聲音。
+`block130.lzh` 壓縮檔內沒有音效，遊戲會播放玩家放進 `wave` 資料夾的 WAV 檔。作者的下載頁曾提供一組由 dorari 製作的選用音效檔（著作權屬於 dorari），後來某些轉載版本也附了自己的一組；本專案都不提供。沒有音效檔也能建置與遊玩，只是沒有聲音。
+
+加入音效最簡單的方式，是把 WAV 檔放進 `bin\wave\custom`，再到 OPTIONS 選擇 **SOUND PACK: CUSTOM**。這個資料夾由建置時建立，重新建置不會覆蓋它。ORIGINAL 與 ARCADE 則是在建置時從 `assets\wave\original` 與 `assets\wave\arcade` 複製（有放檔案才會有）。缺少的檔案或資料夾會直接略過。
 
 檔名固定為：`ball`、`bgm`、`big`、`block`、`block2`、`change`、`clear`、`close`、`ending`、`error`、`gameover`、`item`、`mugen`、`nameentry`、`open`、`pad`、`ranking`、`reverse`、`small`、`title`，副檔名皆為 `.wav`。
 
