@@ -6,7 +6,7 @@
 
 渲染器在記憶體保存並合成原本 640×480 的索引 surface，再透過 OpenGL（部分 1600×900 螢幕上 GDI 縮放會抖動；OpenGL 無法使用時渲染器會退回 GDI） 以設定的視窗大小呈現。`ddraw.ini` 設定 `game_handles_close=true`，讓視窗關閉鈕與 Alt+F4 進入遊戲自己的關閉流程並儲存紀錄與設定；若未設定，渲染器會直接結束行程而不儲存。另外使用 960×720、nearest-neighbor 縮放、60 Hz Flip 模擬與視窗模式。遊戲沿用原有規則、圖像、音效引擎與存檔格式。
 
-OPTIONS 的 SOUND PACK 列提供 ORIGINAL、ARCADE 與 CUSTOM。點選後立即重新載入音效包並播放開場音效。選擇存於 EXE 同目錄的 `block130-modern.ini`，區段為 `Audio`、鍵名為 `SoundPack`，初始值為 `original`。音效由 EXE 相對路徑 `wave/original` 、`wave/arcade` 或 `wave/custom` 載入。缺少音效時沿用原載入器的靜默空 slot 處理。
+OPTIONS 的 SOUND PACK 列提供 ORIGINAL、ARCADE 與 CUSTOM。點選後立即重新載入音效包並播放開場音效。選擇存於 EXE 同目錄的 `block130-modern.ini`，區段為 `Audio`、鍵名為 `SoundPack`，初始值為 `original`。音效由 EXE 相對路徑 `wave/original`、`wave/arcade` 或 `wave/custom` 載入。缺少音效時沿用原載入器的靜默空 slot 處理。
 
 ## 建置
 
@@ -27,7 +27,7 @@ Start-Process .\release\Block130Patcher.exe -ArgumentList '--source original --o
 
 執行時，shim 以原 cdecl 介面將 VA `0x402420` 的載入器轉接至 `upload_bitmap`。原二進位檔固定 image base 為 `0x400000`。複製前檢查資源尺寸與格式、載入器位元組、Lock 結果及目的 pitch。
 
-`0x40a5c0` 的 OPTIONS 函式以 C 實作取代，沿用原對話框動畫、點陣字型、渲染器調整後的游標與子視窗。面板的第 3/5/7/9/12 列分別對應三個原生子視窗、音效包與關閉。CALL `0x408431` 的主畫面 wrapper 保留原 logo 與頁尾，將三列選單改為四列，並讓 LEVEL EDITOR 直接進入編輯器。二十個經核對的啟動音效載入 CALL 原本呼叫 stdcall `0x40db50`，現在轉接至音效包路徑轉換器。原載入器仍保留。切換時透過 `0x40ddd0` 釋放二十個 slot，再重新載入，並透過 `0x40e3b0` 還原原有逐 slot 衰減值；ADJUST VOLUME 控制的 primary-buffer 音量保持原值。
+`0x40a5c0` 的 OPTIONS 函式以 C 實作取代，沿用原對話框動畫、點陣字型、渲染器調整後的游標與子視窗。面板的第 3/5/7/9/12 列分別對應三個原生子視窗、音效包與關閉。CALL `0x408431` 的主畫面 wrapper 保留原 logo 與頁尾，在原有三個選項之外加入 LEVEL EDITOR 和 EXIT GAME。二十個經核對的啟動音效載入 CALL 原本呼叫 stdcall `0x40db50`，現在轉接至音效包路徑轉換器。原載入器仍保留。切換時透過 `0x40ddd0` 釋放二十個 slot，再重新載入，並透過 `0x40e3b0` 還原原有逐 slot 衰減值；ADJUST VOLUME 控制的 primary-buffer 音量保持原值。
 
 cnc-ddraw：[v7.1.0.0 原始碼](https://github.com/FunkyFr3sh/cnc-ddraw/tree/v7.1.0.0)、[MIT 授權](https://github.com/FunkyFr3sh/cnc-ddraw/blob/v7.1.0.0/LICENSE)。建置工具下載其發行 DLL，並一併納入授權檔。
 
@@ -57,7 +57,7 @@ python .\tests\verify_sound_packs.py --work-dir .\obj\verify\sound-packs
 
 `level_file.c` 提供交易式解析與驗證。檔案包含 `BLOCK130 LEVEL 1`，後接恰好 26 列、每列 15 個以空白分隔的整數。`-1` 為空格；支援圖集型別 `0..17`。至少需要一個可破壞方塊。接受 UTF-8 BOM 與 CRLF。儲存先在 `custom` 完整寫入暫存檔，再替換目的檔。
 
-建置來源紀錄涵蓋三個 translation unit、標頭、匯出定義與原始結構排列。包裝工具複製 DLL 前逐一檢查相依來源。
+MSBuild 編譯 `obj/native/B130D.dll`，再將它與通過驗證的渲染器一起嵌入 Patcher。另一套開發流程由 `tools/build_compat.ps1` 將原始碼與 DLL 雜湊寫入 `obj/build-manifest.json`，供 `tools/build_patch.py` 複製 `obj/B130D.dll` 前核對。
 
 ```powershell
 python .\tests\verify_editor.py --work-dir .\obj\verify\editor
@@ -77,7 +77,13 @@ python .\tests\verify_navigation.py --work-dir .\obj\verify\navigation
 
 `audio_controls.h` 讓 ADJUST VOLUME 與兩種暫停流程共用原圖集滑桿及 BGM/SE 開關。設定使用既有 Audio ini 區段中的 `BGM` 與 `SE`，預設為 1。slot 5 與 15–18 屬 BGM，其餘為 SE。原音量 hook 記住 secondary-buffer 衰減值，並在載入後套用；靜音使用 -10000，保留主音量與播放位置。
 
-編輯器提示、瀏覽器與暫停面板各保存原 56-byte dialog record 的私有副本。同步轉接器保存原 slot，呼叫原 reset/draw/open/close helper，保留更新後的私有狀態，再還原 slot。關閉與載入在收合動畫完成後執行。試玩重試立即初始化 READY，並將收合中的面板交回原生 pause slot 2；返回編輯器則立即切換並播放原 change 音效。離開編輯器（BACK 或 ESC）會先顯示確認面板：關卡與上次儲存或載入相同時為 LEAVE EDITOR?，否則為 SAVE／DISCARD／CANCEL；修改旗標在格子變動時設定，儲存、載入或 NEW 成功時清除。NEW 與 LOAD 在清除或列出檔案前也經過同一面板。離開後會重設關卡、名稱、選取的磚塊與變體以及檔案清單。提示改為有標題的對話框（STAGE SAVED，或 SAVE／TEST／LOAD FAILED）並附兩行說明。試玩結果畫面不再接受點擊返回，按鍵會開啟暫停選單，且與原版一致，選單開啟時通關或失敗動畫仍繪製於背景。每個暫停選單（一般、FREE MODE 關卡選擇、編輯器試玩）都有 ADJUST VOLUME 項目，在其前方開啟 OPTIONS 的音量子視窗（dialog slot 1，透過 `audio_volume_*` 共用）；子視窗關閉前暫停選單項目不回應滑鼠，ESC 或右鍵只關閉子視窗（`top_dialog` 在遊玩中也把 slot 1 視為最上層）。FREE MODE 關卡面板增高一列（高度 28），並修補 `0x40861e` 與 `0x408d76` 兩個列常數，使 CANCEL 下移一列，GOTO THIS STAGE、ADJUST VOLUME 與 CANCEL 等距；原列仍負責實際動作。主畫面包裝器在第 232–360 列繪製五個項目：GAME START、RANKING、LEVEL EDITOR、OPTIONS 與 EXIT GAME，後者開啟與 ESC 相同的確認視窗。
+編輯器提示、瀏覽器與暫停面板各保存原 56-byte dialog record 的私有副本。同步轉接器保存原 slot，呼叫原 reset/draw/open/close helper，保留更新後的私有狀態，再還原 slot。關閉與載入在收合動畫完成後執行。試玩重試立即初始化 READY，並將收合中的面板交回原生 pause slot 2；返回編輯器則立即切換並播放原 change 音效。離開編輯器（MAIN MENU 或 ESC）會先顯示確認面板：關卡與上次儲存或載入相同時為 LEAVE EDITOR?，否則為 SAVE／DISCARD／CANCEL；修改旗標在格子變動時設定，儲存、載入或 NEW 成功時清除。NEW 與 LOAD 在清除或列出檔案前也經過同一面板。離開後會重設關卡、名稱、選取的磚塊與變體以及檔案清單。提示改為有標題的對話框（STAGE SAVED，或 SAVE／TEST／LOAD FAILED）並附兩行說明。試玩結果畫面不再接受點擊返回，按鍵會開啟暫停選單，且與原版一致，選單開啟時通關或失敗動畫仍繪製於背景。
+
+TIME TRIAL 將單筆進度存於執行檔旁的 `block130-run.sav`。檔案含識別碼、版本、有效旗標、姓名、關卡、總時間、當關時間、各關時間與名次及總排名。進入 READY（狀態 2）、遊玩中關窗或選擇 END GAME 時存檔。已過關且還有下一關時，記錄下一關。進入結局（`0x10`）或選擇 RESTART 會將進度標為無效。
+
+進入姓名輸入（`0x80`）前若有有效進度，程式會還原主畫面的階段與計時器，顯示 RESUME?。CONTINUE 重新初始化該關，再恢復當關與累計時間。RESTART 進入姓名輸入，CANCEL 返回模式選單。姓名輸入畫面的 `0x40848e` 呼叫會繪製 MAIN MENU，點選或按 ESC 即返回主畫面。`0x40b42a` 與 `0x40baf0` 將 OK 下移一列，讓四個項目等距排列。
+
+每個暫停選單（一般、FREE MODE 關卡選擇、編輯器試玩）都有 ADJUST VOLUME 項目，在其前方開啟 OPTIONS 的音量子視窗（dialog slot 1，透過 `audio_volume_*` 共用）；子視窗關閉前暫停選單項目不回應滑鼠，ESC 或右鍵只關閉子視窗（`top_dialog` 在遊玩中也把 slot 1 視為最上層）。FREE MODE 關卡面板增高一列（高度 28），並修補 `0x40861e` 與 `0x408d76` 兩個列常數，使 CANCEL 下移一列，GOTO THIS STAGE、ADJUST VOLUME 與 CANCEL 等距；原列仍負責實際動作。主畫面包裝器在第 232–360 列繪製五個項目：GAME START、RANKING、LEVEL EDITOR、OPTIONS 與 EXIT GAME，後者開啟與 ESC 相同的確認視窗。
 
 以靜音 PCM 資料驗證音效開關、原生 overlay 動畫及共用暫停控制：
 
@@ -95,11 +101,12 @@ python .\tests\verify_dialog_audio.py --work-dir .\obj\verify\dialog-audio
 | --- | --- |
 | `original/` | 本機保存的原始 EXE、資產與發行封存，Git 忽略 |
 | `bin/` | 建置出的遊戲套件：執行檔、DLL、設定、`custom` 與 `wave`，Git 忽略 |
-| `obj/` | 擴充 DLL、建置 manifest、渲染器下載快取與探測結果，Git 忽略 |
+| `release/` | 單檔 Patcher 的輸出目錄，Git 忽略。 |
+| `obj/` | MSBuild 將擴充 DLL 寫入 `native/`，相依套件解壓至 `deps/`。PowerShell 建置另在 `obj/` 產生 DLL 與 `build-manifest.json`。Git 忽略此目錄。 |
 | `assets/wave/original/`、`assets/wave/arcade/` | 本機音效包，Git 忽略；`assets/arcade-wave-sources.json` 記錄 arcade 錄音來源 |
 | `analysis/generated/` | `tools/Invoke-Recovery.ps1` 產生的資源與反編譯輸出，Git 忽略 |
 | `toolchain.local/` | 恢復工具使用的本機 Ghidra、JDK 與 Python 函式庫 |
 
-擴充層由 EXE 所在目錄定位 `wave`、`custom` 與 `block130-modern.ini`。原 `block130.dat`、`block130.sys` 以相對檔名依據行程目前工作目錄開啟。啟動時以遊戲目錄作為 CWD，可將這些檔案放在同一處。
+擴充層由 EXE 所在目錄定位 `wave`、`custom`、`block130-modern.ini` 與 `block130-run.sav`。原 `block130.dat`、`block130.sys` 以相對檔名依據行程目前工作目錄開啟。啟動時以遊戲目錄作為 CWD，可將這些檔案放在同一處。
 
 [技術報告](TECHNICAL_REPORT_zh-TW.md) 與 [原始程式地圖](../analysis/SOURCE_MAP_zh-TW.md) 保存恢復與實作分析。

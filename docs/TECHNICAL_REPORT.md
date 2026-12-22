@@ -32,7 +32,8 @@ flowchart TD
 | `ddraw.ini` | Window size, scaling, presentation backend, and update timing. |
 | `block130-modern.ini` | Sound pack and BGM/SE switches, relative to the EXE directory. |
 | `block130.dat`, `block130.sys` | Original records and settings, opened relative to the process current working directory (CWD). |
-| `wave/original`, `wave/arcade` | External WAV packs, relative to the EXE directory. |
+| `block130-run.sav` | One unfinished TIME TRIAL run, saved beside the EXE. |
+| `wave/original`, `wave/arcade`, `wave/custom` | Selectable sound folders beside the EXE. CUSTOM holds the player’s own WAV files. |
 | `custom` | Exchangeable custom stage TXT files, relative to the EXE directory. |
 | `LICENSES/` | Original BLOCK 1.30 copyright notice (2000-11-02), Remaster license and renderer notices. |
 
@@ -158,9 +159,11 @@ C structures and compile-time size/offset checks fix the native block size at `0
 
 The rooster sound pack comes from an archived Loxa 2000 distribution. Archive provenance, WAV hashes, and original-name mappings are recorded in the [sound manifest](../assets/arcade-wave-sources.json). The current choices are ORIGINAL, ARCADE and CUSTOM.
 
-Twenty original sound-load CALLs route through a path adapter selecting `wave/original` or `wave/arcade`. The original engine creates and plays the buffers. Switching releases old slots, loads the new pack, restores each slot's default attenuation, and reapplies BGM/SE switches. Slots are grouped by purpose; DirectSound secondary-buffer attenuation mutes each group while retaining master volume and playback position. Settings persist in `block130-modern.ini`. Missing or invalid sounds retain the loader's empty-slot handling.
+Twenty original sound-load CALLs route through a path adapter selecting `wave/original`, `wave/arcade` or `wave/custom`. The original engine creates and plays the buffers. Switching releases old slots, loads the new pack, restores each slot's default attenuation, and reapplies BGM/SE switches. Slots are grouped by purpose; DirectSound secondary-buffer attenuation mutes each group while retaining master volume and playback position. Settings persist in `block130-modern.ini`. Missing or invalid sounds retain the loader's empty-slot handling.
 
-A drawing wrapper preserves the original logo and copyright screen and adds LEVEL EDITOR as the third of four main-menu entries. New C code controls OPTIONS, ADJUST VOLUME, and pause panels while calling original functions for fonts, icons, and slider graphics.
+A drawing wrapper preserves the original logo and copyright screen and draws five entries in order — GAME START, RANKING, LEVEL EDITOR, OPTIONS and EXIT GAME. New C code controls OPTIONS, ADJUST VOLUME, and pause panels while calling original functions for fonts, icons, and slider graphics.
+
+TIME TRIAL saves one run to `block130-run.sav` at stage entry, on END GAME and when the window closes during play. After a clear, the next stage is saved if one remains. On the next TIME TRIAL, RESUME? appears before name entry. CONTINUE restores the player and rankings, initializes the saved stage from the beginning and restores the stage and total times. RESTART invalidates the save and opens name entry. CANCEL returns to mode selection. Reaching the ending also invalidates the save.
 
 New dialogs reuse the original animation helpers. Those helpers operate on a global 56-byte dialog record, so each new panel keeps a private record. For each synchronous call, the adapter saves the native slot, installs the panel state, invokes original draw/open/close helpers, retrieves the updated state, and restores the native slot. Panels retain independent animation state with the original timing and borders.
 
@@ -237,7 +240,8 @@ For easier sharing, a single distribution package is the most direct choice. For
 | --- | --- |
 | `original/` | Local original EXE, assets and source archives; ignored by Git. |
 | `bin/` | Current playable EXE, DLLs, settings, custom stages, and wave packs; ignored by Git. |
-| `obj/` | Built `B130D.dll`, its source manifest, the renderer cache and probe results; ignored by Git. |
+| `release/` | Standalone patcher output, ignored by Git. |
+| `obj/` | MSBuild writes the extension DLL to `native/` and extracts dependencies into `deps/`. The PowerShell build writes its DLL and `build-manifest.json` directly to `obj/`. Git ignores this directory. |
 | `assets/wave/original/`, `assets/wave/arcade/` | Local WAV packs: 18 ORIGINAL files and 20 ARCADE files; ignored by Git. |
 | `analysis/generated/` | Local recovered resources, atlases, stages and decompiler output; ignored by Git. |
 | `toolchain.local/` | Local Ghidra, JDK and Python libraries for the recovery tools. |

@@ -32,7 +32,8 @@ flowchart TD
 | `ddraw.ini` | 視窗大小、縮放、顯示後端與更新節奏。 |
 | `block130-modern.ini` | 音效包、BGM／SE 開關。 |
 | `block130.dat`、`block130.sys` | 原遊戲使用的紀錄與設定。 |
-| `wave/original`、`wave/arcade` | 兩組外部 WAV 資產。 |
+| `block130-run.sav` | 執行檔旁的單筆 TIME TRIAL 進度。 |
+| `wave/original`、`wave/arcade`、`wave/custom` | 執行檔旁的三個音效目錄，CUSTOM 存放玩家自備的 WAV。 |
 | `custom` | 可交換的自訂關卡 TXT。 |
 | `LICENSES/` | 原版 BLOCK 1.30 著作權聲明（2000-11-02）、Remaster 與渲染器授權聲明。 |
 
@@ -160,9 +161,11 @@ relative_distance = target_address - (patch_address + 5)
 
 音效包先從歷史發行包取得素材。公雞叫版本出自 Loxa 2000 年發行包的封存副本。原封存包、WAV 雜湊及原始檔名對應保存在 [音效來源 manifest](../assets/arcade-wave-sources.json)。目前提供 ORIGINAL／ARCADE／CUSTOM。
 
-實作上把原先 20 個載入音效的 CALL 接到路徑轉換函式，改從 `wave/original` 或 `wave/arcade` 讀取，仍使用原音效引擎建立與播放音效。切換時釋放舊 slot、載入新包並將各 slot 音量設回既定預設值，再套用目前的 BGM／SE 開關。BGM／SE 開關依用途分類 slot，對 DirectSound secondary buffer 套用靜音衰減，保留主音量與播放位置；設定寫入 `block130-modern.ini`。缺少或無效音效沿用空 slot 的簡單處理。
+實作上把原先 20 個載入音效的 CALL 接到路徑轉換函式，改從 `wave/original`、`wave/arcade` 或 `wave/custom` 讀取，仍使用原音效引擎建立與播放音效。切換時釋放舊 slot、載入新包並將各 slot 音量設回既定預設值，再套用目前的 BGM／SE 開關。BGM／SE 開關依用途分類 slot，對 DirectSound secondary buffer 套用靜音衰減，保留主音量與播放位置；設定寫入 `block130-modern.ini`。缺少或無效音效沿用空 slot 的簡單處理。
 
-主選單保留原 logo 與版權畫面，透過繪製 wrapper 新增 LEVEL EDITOR 為第三項，選單共四項。OPTIONS、ADJUST VOLUME 與暫停介面的內容由新 C 程式控制，字型、圖示與滑桿素材則直接呼叫原遊戲繪製函式。
+主選單保留原 logo 與版權畫面，由繪製 wrapper 依序顯示 GAME START、RANKING、LEVEL EDITOR、OPTIONS 與 EXIT GAME。OPTIONS、ADJUST VOLUME 與暫停介面的內容由新 C 程式控制，字型、圖示與滑桿素材則直接呼叫原遊戲繪製函式。
+
+TIME TRIAL 在進入關卡、選擇 END GAME 或遊玩中關窗時，將單筆進度寫入 `block130-run.sav`。過關後若還有下一關，就記錄下一關。下次選擇 TIME TRIAL 時，程式在輸入姓名前顯示 RESUME?。CONTINUE 會還原姓名與名次，從該關開頭重新初始化，再恢復當關與累計時間。RESTART 使存檔失效並進入姓名輸入，CANCEL 返回模式選單。進入結局時存檔也會失效。
 
 新增彈窗沿用原動畫函式。原動畫依賴全域的 56-byte dialog record，於是擴充層為每個新視窗保存自己的 record；每次同步呼叫時，先保存原 slot、放入這個新視窗的狀態、呼叫原繪製／展開／收合函式、取回更新結果，最後還原原 slot。這樣既沿用原速度與邊框，又能讓多種新視窗各自保存狀態。
 
@@ -239,7 +242,8 @@ TRY AGAIN 立即重建 READY，並把收合中的暫停視窗交回原生 pause 
 | --- | --- |
 | `original/` | 本機保存的原始 EXE、資產與發行封存，Git 忽略。 |
 | `bin/` | 目前可玩 EXE、DLL、設定、自訂關卡與音效包，Git 忽略。 |
-| `obj/` | 擴充層 `B130D.dll`、來源 manifest、渲染器快取與探測結果，Git 忽略。 |
+| `release/` | 單檔 Patcher 的輸出目錄，Git 忽略。 |
+| `obj/` | MSBuild 將擴充 DLL 寫入 `native/`，相依套件解壓至 `deps/`。PowerShell 建置另在 `obj/` 產生 DLL 與 `build-manifest.json`。Git 忽略此目錄。 |
 | `assets/wave/original/`、`assets/wave/arcade/` | 本機音效包，分別為 18 與 20 個 WAV，Git 忽略。 |
 | `analysis/generated/` | 本機產生的資源、圖集、關卡與反編譯輸出，Git 忽略。 |
 | `toolchain.local/` | 恢復工具使用的本機 Ghidra、JDK 與 Python 函式庫。 |

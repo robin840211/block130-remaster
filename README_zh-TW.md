@@ -4,7 +4,7 @@
 
 **BLOCK 1.30** 的非官方修補與擴充。原作是 KENTA(22) 於 2000 年發布的 Windows 免費打磚塊遊戲。
 
-遊戲本體仍由原版程式執行，本專案只在旁邊加上一個小型 DLL，讓它能在現在的 Windows 上正常運作，並補上幾項功能。**請自備原版 BLOCK 1.30。**
+遊戲仍由原版程式執行，修補與新功能由 Patcher 安裝在旁邊的 DLL 提供。**請自備原版 BLOCK 1.30。**
 
 ## 與原版的差異
 
@@ -31,23 +31,30 @@
 
 ## 使用 Patcher
 
-1. 從本 repo 的 Releases 取得 `Block130Patcher.exe`，或[自行建置](docs/BUILD_zh-TW.md)，然後執行。在 **Game folder** 貼上原版目錄、按 **Browse** 選取，或將資料夾或 `block130.exe` 拖到視窗。
-2. 確認 **Output folder**。預設在原版旁建立名稱加上 `-remaster` 的目錄。更新時請先關閉遊戲，再選擇既有的 Remaster 目錄。
-3. 可選用 **Original** 和 **Arcade** 音效。將 `block_wave.zip`、`block_wave_arcade.zip` 放在 Patcher 旁即可自動帶入，也可選取 ZIP 或貼上 WAV 目錄。留空會保留已安裝的音效。
-4. 按 **Patch**，完成後執行輸出目錄內的 `block130.exe`。更新會替換程式、`ddraw.ini` 與指定的同名音效，保留存檔、紀錄與自訂關卡。
+### 準備
 
-**Licenses** 可查看專案與隨附元件的授權。自行編譯請見[建置說明](docs/BUILD_zh-TW.md)。
+需要自己的原版 `block130.exe`。Patcher 只接受下面這個檔案：
 
 | 原始檔案 | 驗證值 |
 | --- | --- |
 | 大小 | 311,296 bytes |
 | SHA-256 | `1337d1dbb6ddace64d9b68193ce12f7f1f3b43140baf58b46804f145fbafd8ea` |
 
-原作當年以免費軟體壓縮檔 `block130.lzh`（2000 年 11 月）發布。作者網站（kusoge.net，更早位於 interq.or.jp）已不存在，本專案也無法提供該檔案；請在網頁典藏中尋找該網站的 BLOCK 下載頁並解壓縮（7-Zip 可開啟 `.lzh`）。Patcher 只接受符合上述數值的檔案。
+原作當年以免費軟體壓縮檔 `block130.lzh`（2000 年 11 月）發布。作者網站（kusoge.net，更早位於 interq.or.jp）已不存在，本專案也無法提供該檔案；請在網頁典藏中尋找該網站的 BLOCK 下載頁並解壓縮（7-Zip 可開啟 `.lzh`）。
+
+### 步驟
+
+1. 從本 repo 的 Releases 取得 `Block130Patcher.exe`，或[自行建置](docs/BUILD_zh-TW.md)，然後執行。
+2. 在 **Game folder** 貼上原版目錄、按 **Browse** 選取，或將資料夾或 `block130.exe` 拖到視窗。
+3. 確認 **Output folder**。預設是原版旁邊、名稱加上 `-remaster` 的目錄。更新時請先關閉遊戲，再選擇既有的 remaster 目錄。
+4. 可選用 **Original** 和 **Arcade** 音效。將 `block_wave.zip`、`block_wave_arcade.zip` 放在 Patcher 旁即可自動帶入，也可選取 ZIP 或貼上 WAV 目錄。留空會保留已安裝的音效。
+5. 按 **Patch**，完成後執行輸出目錄內的 `block130.exe`。更新會替換程式、`ddraw.ini` 與這次選擇的音效包，保留存檔、紀錄與自訂關卡。
+
+Patcher 的 **Licenses** 可查看專案與隨附元件的授權。
 
 ### 音效（選用）
 
-`block130.lzh` 壓縮檔內沒有音效，遊戲會播放玩家放進 `wave` 資料夾的 WAV 檔。作者的下載頁曾提供一組由 dorari 製作的選用音效檔（著作權屬於 dorari），後來某些轉載版本也附了自己的一組；本專案都不提供。沒有音效檔也能建置與遊玩，只是沒有聲音。
+原版 `block130.lzh` 未附音效。[v1.0.0 發行頁](https://github.com/robin840211/block130-remaster/releases/tag/v1.0.0) 提供兩個獨立下載的音效包，分別為 `block_wave.zip`（ORIGINAL，18 個 WAV）和 `block_wave_arcade.zip`（ARCADE，20 個 WAV）。安裝後可在 **OPTIONS → SOUND PACK** 選擇音效包。缺少的音效不會播放。
 
 把自己的 WAV 放在輸出目錄的 `wave/custom`，並在 OPTIONS 選擇 **SOUND PACK: CUSTOM**。更新會保留這個資料夾。
 
@@ -75,14 +82,15 @@ TIME TRIAL MODE 連續挑戰 50 關並計時，全部通過後解鎖可任意選
 ## 法律聲明
 
 - 本專案為非官方的同好作品，與原作者無關。
-- BLOCK 1.30 的著作權屬於 KENTA(22)，其音效處理使用 Styx 的 EZSound System。作者不支援經過修改的程式，請勿就本專案向作者提問。
-- 作者網站上的選用音效檔著作權屬於 dorari。
+- BLOCK 1.30 的著作權屬於 KENTA(22)，其音效處理使用 Styx 的 EZSound System。作者不支援經過修改的程式，本專案的問題請在這裡提出，不要聯絡原作者。
+- ORIGINAL 音效包由 dorari 製作，著作權屬於 dorari。ARCADE 音效包取自早期的轉載版本，製作者不詳。
 - 本 repo 的程式碼與文件採用 [PolyForm Noncommercial License 1.0.0](LICENSE)：非商業用途可自由使用、修改與分享。
 - cnc-ddraw 與 miniz 各依其 MIT 授權使用，見 [LICENSES](LICENSES)。
 
-聲明：原作條款禁止散布該程式的全部或一部分，使用本專案前請自行判斷並遵守原作條款。若權利人提出要求，本 repo 的內容可能隨時修改或移除，不另行通知；如有此類要求，請開 issue 告知。
+聲明：原作條款禁止散布原版遊戲的全部或一部分，使用本專案前請自行判斷並遵守原作條款。若權利人提出要求，本 repo 與其發行檔的內容可能隨時修改或移除，不另行通知；如有此類要求，請開 issue 告知。
 
 ## 延伸閱讀
 
+- [版本紀錄](CHANGELOG_zh-TW.md)
 - [實作說明](docs/BUILD_zh-TW.md)
 - [技術報告](docs/TECHNICAL_REPORT_zh-TW.md)

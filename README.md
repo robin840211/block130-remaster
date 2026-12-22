@@ -4,7 +4,7 @@
 
 An unofficial patch and extension for **BLOCK 1.30**, a freeware breakout game for Windows released by KENTA(22) in 2000.
 
-The original program still runs the game. This project adds a small DLL beside it that fixes it for current Windows and adds a few features. **Supply your own copy of BLOCK 1.30.**
+The original program still runs the game; the fixes and new features come from DLLs that the patcher installs beside it. **Supply your own copy of BLOCK 1.30.**
 
 ## What changes from the original
 
@@ -31,23 +31,30 @@ The original program still runs the game. This project adds a small DLL beside i
 
 ## Using the patcher
 
-1. Get `Block130Patcher.exe` from this repository's Releases, or [build it](docs/BUILD.md), and run it. Paste the original game folder into **Game folder**, use **Browse**, or drop the folder or `block130.exe` onto the window.
-2. Check **Output folder**. The default is a sibling folder ending in `-remaster`. To update, close the game and choose the existing Remaster folder.
-3. Optionally place `block_wave.zip` and `block_wave_arcade.zip` beside the patcher to fill **Original** and **Arcade** automatically. You can also browse for a ZIP or paste a WAV folder. Blank fields preserve installed sounds.
-4. Click **Patch** and run `block130.exe` in the output folder. Updates replace the program files, `ddraw.ini` and matching selected sounds while preserving saves, records and custom levels.
+### What you need
 
-Open **Licenses** for the project and bundled component terms. See [Build instructions](docs/BUILD.md) to compile from source.
+Your own copy of the original `block130.exe`. The patcher accepts only this file:
 
 | Original executable | Expected value |
 | --- | --- |
 | Size | 311,296 bytes |
 | SHA-256 | `1337d1dbb6ddace64d9b68193ce12f7f1f3b43140baf58b46804f145fbafd8ea` |
 
-The game was distributed as the freeware archive `block130.lzh` (November 2000). The author's site (kusoge.net, earlier under interq.or.jp) is no longer online and this project cannot provide the file; look for the site's BLOCK download page in a web archive and extract the archive (7-Zip opens `.lzh`). The patcher accepts only the file matching the values above.
+The game was distributed as the freeware archive `block130.lzh` (November 2000). The author's site (kusoge.net, earlier under interq.or.jp) is no longer online and this project cannot provide the file; look for the site's BLOCK download page in a web archive and extract the archive (7-Zip opens `.lzh`).
+
+### Steps
+
+1. Get `Block130Patcher.exe` from this repository's Releases, or [build it](docs/BUILD.md), and run it.
+2. Paste the original game folder into **Game folder**, use **Browse**, or drop the folder or `block130.exe` onto the window.
+3. Check **Output folder**. The default is a folder next to the game, named with `-remaster` added. To update, close the game and choose the existing remaster folder.
+4. Optionally place `block_wave.zip` and `block_wave_arcade.zip` beside the patcher to fill **Original** and **Arcade** automatically. You can also browse for a ZIP or paste a WAV folder. Blank fields preserve installed sounds.
+5. Click **Patch** and run `block130.exe` in the output folder. Updates replace the program files, `ddraw.ini` and the sound packs you chose this time, while preserving saves, records and custom levels.
+
+Open **Licenses** in the patcher for the project and bundled component terms.
 
 ### Sound (optional)
 
-The `block130.lzh` archive contains no sound; the game plays whatever WAV files the player puts in its `wave` folder. The author's download page offered an optional sound effect set contributed by dorari, who holds its copyright, and some later redistributions of the game came with a set of their own. This project provides none of them. Without sound files the game plays silently.
+The original `block130.lzh` archive has no audio. [Release v1.0.0](https://github.com/robin840211/block130-remaster/releases/tag/v1.0.0) offers two separate downloads, `block_wave.zip` (ORIGINAL, 18 WAV files) and `block_wave_arcade.zip` (ARCADE, 20 WAV files). Choose the installed pack under **OPTIONS → SOUND PACK**. A missing sound is simply not played.
 
 Put your own WAV files in `wave/custom` inside the output folder and select **SOUND PACK: CUSTOM** in OPTIONS. Updates preserve that folder.
 
@@ -75,14 +82,15 @@ TIME TRIAL MODE plays all 50 stages against the clock. Finishing it unlocks FREE
 ## Legal
 
 - This is an unofficial fan project and is not affiliated with the original author.
-- BLOCK 1.30 is copyright KENTA(22); its sound code uses the EZSound System by Styx. The author does not support modified programs; do not send them questions about this project.
-- The optional sound effect set from the author's site is copyright dorari.
+- BLOCK 1.30 is copyright KENTA(22); its sound code uses the EZSound System by Styx. The author does not support modified programs, so please raise questions about this project here rather than contacting them.
+- The ORIGINAL sound pack was made by dorari, who holds its copyright. The ARCADE sound pack comes from an early redistribution of the game; its maker is unknown.
 - The code and documents in this repository are under the [PolyForm Noncommercial License 1.0.0](LICENSE): free to use, change and share for non-commercial purposes.
 - cnc-ddraw and miniz each use an MIT license. See [LICENSES](LICENSES).
 
-Notice: the original terms forbid redistributing that program in whole or in part. Please read and follow them before using this project. Content here may be changed or removed without notice at the request of a rights holder; to make such a request, please open an issue.
+Notice: the original terms forbid redistributing the original game in whole or in part. Please read and follow them before using this project. Content in this repository and its releases may be changed or removed without notice at the request of a rights holder; to make such a request, please open an issue.
 
 ## More
 
+- [Changelog](CHANGELOG.md)
 - [Implementation notes](docs/BUILD.md)
 - [Technical report](docs/TECHNICAL_REPORT.md)

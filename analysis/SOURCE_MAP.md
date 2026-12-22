@@ -6,32 +6,33 @@
 
 [src/stage_loader.c](src/stage_loader.c) is a standalone C99 stage-loading module. It recovers all 50 original stages, each with 15×26 cells, block types, initial collision flags, and clear-target counts. [src/original_layout.h](../src/original_layout.h) defines the confirmed ball and block memory layouts.
 
-[generated/stages.json](generated/stages.json) supports stage editing; `tools/recover_assets.py inject` writes the data into another game executable. The original program has a 50-stage limit. Increasing the count also requires changes to code limits and related structures.
+`generated/stages.json` supports stage editing; `tools/recover_assets.py inject` writes the data into another game executable. The original program has a 50-stage limit. Increasing the count also requires changes to code limits and related structures.
 
-[generated/block130_decompiled.c](generated/block130_decompiled.c) preserves the full Ghidra C output. [generated/gameplay_decompiled.c](generated/gameplay_decompiled.c) collects 44 gameplay functions with names inferred from addresses and behavior. A full buildable game still requires global-variable types, DirectDraw interfaces, and recovered x87 expressions.
+`generated/block130_decompiled.c` preserves the full Ghidra C output. `generated/gameplay_decompiled.c` collects 44 gameplay functions with names inferred from addresses and behavior. A full buildable game still requires global-variable types, DirectDraw interfaces, and recovered x87 expressions.
 
 ## Repeat extraction and decompilation
 
-Run from the repository root:
+Run the commands from the repository root. For full decompilation, `Invoke-Recovery.ps1` expects the original executable at `block130/block130.exe`. Keep this local copy out of version control.
 
 ```powershell
 & .\tools\Invoke-Recovery.ps1
 ```
 
-To extract only resources and stages:
+For resources and stages only, use `-AssetsOnly` with the same layout. If your copy is already in `original/`, specify its path directly with the second command. Choose one command.
 
 ```powershell
 & .\tools\Invoke-Recovery.ps1 -AssetsOnly
+python .\tools\recover_assets.py extract --exe .\original\block130.exe
 ```
 
-The default input is `original/block130.exe`. The default Python is `C:\Python38\python.exe`; use `-Python` to select another executable. PE resource handling uses pefile from [tools/requirements.txt](../tools/requirements.txt). Full decompilation uses portable tools under `toolchain.local/recovery/ghidra/` and `toolchain.local/recovery/jdk/` at the repository root, with `-GhidraHome` and `-JavaHome` overrides.
+The PowerShell script defaults to `C:\Python38\python.exe`; use `-Python` to select another executable. PE resource handling uses pefile from [tools/requirements.txt](../tools/requirements.txt). Full decompilation uses portable tools under `toolchain.local/recovery/ghidra/` and `toolchain.local/recovery/jdk/` at the repository root, with `-GhidraHome` and `-JavaHome` overrides.
 
 Tool versions and downloads:
 
 - [Ghidra 11.4.2](https://github.com/NationalSecurityAgency/ghidra/releases/tag/Ghidra_11.4.2_build), `ghidra_11.4.2_PUBLIC_20250826.zip`, SHA-256 `795a02076af16257bd6f3f4736c4fc152ce9ff1f95df35cd47e2adc086e037a6`.
 - [Microsoft Build of OpenJDK 21 ZIP](https://aka.ms/download-jdk/microsoft-jdk-21-windows-x64.zip), recovered version `21.0.13.0.2+1`, ZIP SHA-256 `c5706a9cf482ef1a0622a86eea5b13d557b07f04554572af061e2d02b58c0f99`.
 
-The Ghidra project and toolchains remain in the local, ignored root `toolchain.local/recovery/` directory. Resources, atlas images, stage data, and decompiler exports are written to [generated/](generated/) by the recovery tools; the directory is kept locally and is not tracked.
+The Ghidra project and toolchains remain in the local, ignored root `toolchain.local/recovery/` directory. Resources, atlas images, stage data, and decompiler exports are written to `generated/` by the recovery tools; the directory is kept locally and is not tracked.
 
 ## Edit stages and produce an executable
 
@@ -81,7 +82,7 @@ The original EXE is `311296` bytes, with SHA-256:
 | Icon 1 | `0xeba70` | `305776` | `3240` | RT_ICON |
 | ICON | `0xec718` | `309016` | `20` | RT_GROUP_ICON |
 
-[generated/manifest.json](generated/manifest.json) stores resource hashes and addresses.
+`generated/manifest.json` stores resource hashes and addresses.
 
 BITMAP transparency uses **palette index 71 (`0x47`)**, RGB `(255,0,255)`. At `0x402569`, the original sets both color-key bounds to `0x47`; `0x402585` calls `SetColorKey(DDCKEY_SRCBLT=8)`. Drawing uses BltFast flags `0x11`, combining source color key and wait. `BITMAP.rgba.png` and `BITMAP.alpha.png` derive alpha from source indices: the 113,204 pixels at index 71 have alpha 0, and the remaining 60,876 have alpha 255. `BITMAP.bmp` and the DIB retain the complete original palette.
 
@@ -161,6 +162,6 @@ During gameplay, `0x407fa0` calls `0x4029f0` twice per frame, then `0x401900`. T
 
 ## Decompilation quality
 
-Ghidra identified 342 functions and exported C for 341, including all 44 gameplay functions. The only failure is CRT math routine `0x4102e2`. Seventy-seven functions contain Ghidra warnings. [generated/source-map.json](generated/source-map.json) stores each function's address, size, suggested name, warnings, and unresolved x87 value count; [generated/functions.tsv](generated/functions.tsv) and [generated/references.tsv](generated/references.tsv) preserve functions and cross-references.
+Ghidra identified 342 functions and exported C for 341, including all 44 gameplay functions. The only failure is CRT math routine `0x4102e2`. Seventy-seven functions contain Ghidra warnings. `generated/source-map.json` stores each function's address, size, suggested name, warnings, and unresolved x87 value count; `generated/functions.tsv` and `generated/references.tsv` preserve functions and cross-references.
 
 A complete game rebuild requires cross-function global types, corrected floating-point stack/compiler-helper inference, confirmed interfaces for indirect DirectDraw/DirectSound calls, and integration of the original state machine, rendering, and persistence formats. Physics `extraout_ST*` values and frame-update `unaff_*` values require instruction-level recovery. Build and data-comparison results cover the standalone stage module. Runtime results belong to the compatibility-patched game and are documented separately in the [technical report](../docs/TECHNICAL_REPORT.md).

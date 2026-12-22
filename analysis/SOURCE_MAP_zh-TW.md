@@ -12,19 +12,20 @@
 
 ## 重跑擷取與反編譯
 
-在專案根目錄執行：
+以下指令均在專案根目錄執行。完整反編譯時，`Invoke-Recovery.ps1` 會讀取 `block130/block130.exe`。請將這份原版執行檔留在本機，避免加入版控。
 
 ```powershell
 & .\tools\Invoke-Recovery.ps1
 ```
 
-只擷取資源與關卡：
+只擷取資源與關卡時，依原版檔案的位置擇一執行。第一行沿用上述目錄，第二行直接讀取 `original/` 中的原版。
 
 ```powershell
 & .\tools\Invoke-Recovery.ps1 -AssetsOnly
+python .\tools\recover_assets.py extract --exe .\original\block130.exe
 ```
 
-預設輸入為 `original/block130.exe`。預設 Python 為 `C:\Python38\python.exe`；可透過 `-Python` 指定。PE 資源處理使用 `tools/requirements.txt` 的 pefile。完整反編譯使用 `toolchain.local/recovery/ghidra/` 與 `toolchain.local/recovery/jdk/` 的可攜工具，也可用 `-GhidraHome`、`-JavaHome` 指定。
+PowerShell 腳本預設使用 `C:\Python38\python.exe`；可透過 `-Python` 指定。PE 資源處理使用 `tools/requirements.txt` 的 pefile。完整反編譯使用 `toolchain.local/recovery/ghidra/` 與 `toolchain.local/recovery/jdk/` 的可攜工具，也可用 `-GhidraHome`、`-JavaHome` 指定。
 
 工具版本及下載位置：
 
