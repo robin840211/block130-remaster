@@ -1,7 +1,6 @@
 #include "patcher.h"
 #include <bcrypt.h>
 #include <fstream>
-#include <sstream>
 #include <map>
 #include <vector>
 #include "miniz.h"
@@ -21,9 +20,16 @@ static Bytes resource(int id) {
 
 wstring licenses() {
     wstring all;
-    for (int id : {TERMS, CNC, BUNDLED, MINIZ_LICENSE}) {
-        all += id == TERMS ? L"BLOCK Remaster\r\n" : id == CNC ? L"cnc-ddraw\r\n" :
-               id == BUNDLED ? L"cnc-ddraw components\r\n" : L"miniz\r\n";
+    const struct { int id; const wchar_t* title; } notices[] = {
+        {TERMS, L"BLOCK Remaster"},
+        {BLOCK_LICENSE, L"BLOCK 1.30 - KENTA(22) (2000-11-02)"},
+        {CNC, L"cnc-ddraw"},
+        {BUNDLED, L"cnc-ddraw components"},
+        {MINIZ_LICENSE, L"miniz"}
+    };
+    for (const auto& [id, title] : notices) {
+        all += title;
+        all += L"\r\n";
         auto data = resource(id);
         wstring buf(data.size(), 0);
         int n = MultiByteToWideChar(CP_UTF8, 0, data.data(), int(data.size()), buf.data(), int(buf.size()));
@@ -160,10 +166,6 @@ wstring install(const Paths& paths) {
         check(hashOf(readFile(out/"block130.exe",311296))==patchedHash,
               "Output contains another game. Choose a different folder.");
     auto shim = resource(SHIM), renderer = resource(RENDERER);
-    ostringstream manifest;
-    manifest << "{\n  \"source_sha256\":\"" << originalHash << "\",\n  \"patched_sha256\":\"" << patchedHash
-             << "\",\n  \"compat_sha256\":\"" << hashOf(shim)
-             << "\",\n  \"renderer_sha256\":\"" << hashOf(renderer) << "\",\n  \"sound_packs\": {";
     wstring result = L"Patch complete.";
     fs::create_directories(out);
     // Stage before replacing files. Keep the previous version until every rename succeeds.
@@ -180,16 +182,17 @@ wstring install(const Paths& paths) {
         put("B130D.dll",shim);
         put("B130R.dll",renderer);
         put("ddraw.ini",resource(CONFIG));
-        put("LICENSE.remaster.txt",resource(TERMS));
-        put("LICENSE.cnc-ddraw.txt",resource(CNC));
-        put("LICENSE.cnc-ddraw-notices.txt",resource(BUNDLED));
+        put("LICENSES/LICENSE.remaster.txt",resource(TERMS));
+        put("LICENSES/LICENSE.block130.txt",resource(BLOCK_LICENSE));
+        put("LICENSES/LICENSE.cnc-ddraw.txt",resource(CNC));
+        put("LICENSES/LICENSE.cnc-ddraw-notices.txt",resource(BUNDLED));
         for (auto name : {"block130.sys","block130.dat","block130-modern.ini"})
             if (!fs::exists(out/name) && fs::is_regular_file(source/name))
                 put(name,readFile(source/name,1<<20));
-        for (auto dir : {"wave","wave/custom","wave/original","wave/arcade"}) {
+        for (auto dir : {"LICENSES","wave","wave/custom","wave/original","wave/arcade"}) {
             fs::create_directories(out/dir);
             check(!(GetFileAttributesW((out/dir).c_str()) & FILE_ATTRIBUTE_REPARSE_POINT),
-                  "Choose an output folder without linked sound directories.");
+                  "Choose an output folder without linked subdirectories.");
         }
         for (int i=0;i<2;++i) {
             string name = i ? "arcade" : "original";
@@ -200,21 +203,8 @@ wstring install(const Paths& paths) {
                 catch (const exception&) { result += i ? L" Arcade skipped." : L" Original skipped."; }
             }
             fs::path folder = fs::path("wave")/name;
-            manifest << (i ? ",\n" : "\n") << "    \"" << name << "\":{";
-            bool first = true;
-            for (auto key : sounds) {
-                auto rel = folder/key;
-                auto entry = pack.find(key);
-                if (entry!=pack.end()) put(rel,entry->second);
-                else if (!fs::is_regular_file(out/rel)) continue;
-                manifest << (first ? "" : ",") << "\"" << key << "\":\""
-                         << hashOf(entry!=pack.end()?entry->second:readFile(out/rel,64u<<20)) << "\"";
-                first = false;
-            }
-            manifest << "}";
+            for (const auto& [file, data] : pack) put(folder/file,data);
         }
-        manifest << "\n  }\n}\n";
-        put("patch-manifest.json",manifest.str());
         for (auto& rel : pending) {
             if (fs::exists(out/rel)) {
                 check(fs::is_regular_file(out/rel),"A folder blocks an output file.");

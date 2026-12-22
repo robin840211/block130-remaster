@@ -1,0 +1,64 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <UsingTask TaskName="ComposePatcherIcon" TaskFactory="CodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Output ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Reference Include="System.Drawing" />
+      <Using Namespace="System.Drawing" />
+      <Using Namespace="System.Drawing.Drawing2D" />
+      <Using Namespace="System.Drawing.Imaging" />
+      <Using Namespace="System.IO" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        int[] sizes = {16, 20, 24, 32, 40, 48, 64, 96, 128, 256};
+        using (var output = new BinaryWriter(File.Create(Output))) {
+            output.Write(0x10000);
+            output.Write((ushort)sizes.Length);
+            int offset = 6 + 16 * sizes.Length;
+            foreach (int pixels in sizes) {
+                using (var image = new Bitmap(pixels, pixels))
+                using (var g = Graphics.FromImage(image))
+                using (var png = new MemoryStream()) {
+                    g.SmoothingMode = SmoothingMode.AntiAlias;
+                    float scale = pixels / 17f;
+                    g.ScaleTransform(scale,scale);
+                    g.TranslateTransform(-15.5f,-15.5f);
+                    using (var path = new GraphicsPath())
+                    using (var rim = new Pen(Color.FromArgb(18,30,55),1.4f))
+                    using (var metal = new SolidBrush(Color.FromArgb(220,233,242))) {
+                        path.AddBezier(17.6f,27.4f,15.6f,29.6f,18.6f,32.5f,20.8f,30.4f);
+                        path.AddLine(20.8f,30.4f,26,25.2f);
+                        path.AddBezier(26,25.2f,29,25.8f,31.7f,23.1f,30.8f,20);
+                        path.AddLines(new PointF[] {new PointF(30.8f,20),new PointF(28,22.6f),
+                            new PointF(25.5f,22.1f),new PointF(25,19.6f),new PointF(27.7f,17)});
+                        path.AddBezier(27.7f,17,24.6f,16.2f,21.9f,18.9f,22.6f,22.3f);
+                        path.CloseFigure();
+                        rim.LineJoin = LineJoin.Round;
+                        g.FillPath(metal,path);
+                        g.DrawPath(rim,path);
+                        g.FillEllipse(rim.Brush,18.3f,28,1.7f,1.7f);
+                    }
+                    image.Save(png,ImageFormat.Png);
+                    long entry = output.BaseStream.Position;
+                    output.Write((byte)(pixels % 256));
+                    output.Write((byte)(pixels % 256));
+                    output.Write((ushort)0);
+                    output.Write((ushort)1);
+                    output.Write((ushort)32);
+                    output.Write((int)png.Length);
+                    output.Write(offset);
+                    output.BaseStream.Position = offset;
+                    output.Write(png.ToArray());
+                    offset += (int)png.Length;
+                    output.BaseStream.Position = entry + 16;
+                }
+            }
+        }
+      ]]></Code>
+    </Task>
+  </UsingTask>
+  <Target Name="BuildPatcherIcon" BeforeTargets="ResourceCompile">
+    <ComposePatcherIcon Output="$(IntDir)patcher.ico" />
+  </Target>
+</Project>

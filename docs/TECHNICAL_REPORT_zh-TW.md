@@ -34,7 +34,7 @@ flowchart TD
 | `block130.dat`、`block130.sys` | 原遊戲使用的紀錄與設定。 |
 | `wave/original`、`wave/arcade` | 兩組外部 WAV 資產。 |
 | `custom` | 可交換的自訂關卡 TXT。 |
-| `patch-manifest.json` | 建置來源、二進位與資產雜湊，供核對版本。 |
+| `LICENSES/` | 原版 BLOCK 1.30 著作權聲明（2000-11-02）、Remaster 與渲染器授權聲明。 |
 
 DLL 在這裡是已編譯的機器碼模組。它與 EXE 載入同一個行程，所以能讀取原遊戲的記憶體、呼叫原函式，原遊戲也能跳進 DLL 的新函式。新程式的主要承載者是 `B130D.dll`；現代顯示相容性的主要承載者是 `B130R.dll`。兩者的角色不同。
 
@@ -258,6 +258,6 @@ msbuild .\block130-remaster.sln /m
 Start-Process .\release\Block130Patcher.exe -ArgumentList '--source original --output bin' -Wait -NoNewWindow
 ```
 
-首次建置會下載並核對 cnc-ddraw 7.1.0.0 和 miniz 3.1.2。快取與編譯中繼檔位於 `obj/`。Patcher 內嵌兩個 DLL、設定與授權，可離線使用。命令列可加上 `--original assets/wave/original --arcade assets/wave/arcade` 或指定 ZIP。輸出目錄的 `patch-manifest.json` 記錄遊戲、DLL 與音效雜湊。使用 Python 可執行 `python tests/verify_patcher.py`，測試需要 `original/block130.exe`。
+首次建置會下載並核對 cnc-ddraw 7.1.0.0 和 miniz 3.1.2。快取與編譯中繼檔位於 `obj/`。Patcher 內嵌兩個 DLL、設定與授權，可離線使用。命令列可加上 `--original assets/wave/original --arcade assets/wave/arcade` 或指定 ZIP。授權檔集中在輸出目錄的 `LICENSES/`。使用 Python 可執行 `python tests/verify_patcher.py`，測試需要 `original/block130.exe`。
 
 目前可持續擴充的基礎，來自四項已建立的契約：固定版本與地址、原生資料結構、正確的函式呼叫規約，以及可重現的畫面／狀態驗證。DLL 讓這些新程式能進入原遊戲；逆向分析建立的契約，則讓新舊程式能以相同規則共同運作。

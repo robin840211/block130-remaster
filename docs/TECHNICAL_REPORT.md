@@ -34,7 +34,7 @@ flowchart TD
 | `block130.dat`, `block130.sys` | Original records and settings, opened relative to the process current working directory (CWD). |
 | `wave/original`, `wave/arcade` | External WAV packs, relative to the EXE directory. |
 | `custom` | Exchangeable custom stage TXT files, relative to the EXE directory. |
-| `patch-manifest.json` | Source, binary, and asset hashes identifying a build. |
+| `LICENSES/` | Original BLOCK 1.30 copyright notice (2000-11-02), Remaster license and renderer notices. |
 
 A DLL is a compiled machine-code module loaded into the same process as the EXE. It can read the original game's memory and call its functions; the game can also jump into the DLL's new functions. `B130D.dll` carries the new implementation, while `B130R.dll` provides modern display compatibility.
 
@@ -256,6 +256,6 @@ msbuild .\block130-remaster.sln /m
 Start-Process .\release\Block130Patcher.exe -ArgumentList '--source original --output bin' -Wait -NoNewWindow
 ```
 
-The first build downloads and verifies cnc-ddraw 7.1.0.0 and miniz 3.1.2. The cache and intermediate files live in `obj/`. The offline patcher embeds both DLLs, configuration and licenses. Add `--original assets/wave/original --arcade assets/wave/arcade` or pass ZIP paths to install optional sounds. The output `patch-manifest.json` records game, DLL and sound hashes. Run `python tests/verify_patcher.py` with `original/block130.exe` to test the installer.
+The first build downloads and verifies cnc-ddraw 7.1.0.0 and miniz 3.1.2. The cache and intermediate files live in `obj/`. The offline patcher embeds both DLLs, configuration and licenses. Add `--original assets/wave/original --arcade assets/wave/arcade` or pass ZIP paths to install optional sounds. The installer puts license files in `LICENSES/` inside the game folder. Run `python tests/verify_patcher.py` with `original/block130.exe` to test the installer.
 
 The extension rests on four recovered contracts: fixed version/addresses, native structures, correct calling conventions, and reproducible image/state verification. DLL loading connects new code to the original game; reverse engineering establishes the shared rules that let them operate together.

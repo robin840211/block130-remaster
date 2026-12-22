@@ -1,7 +1,6 @@
 """Exercise the native installer without launching either game executable."""
 from pathlib import Path
 import hashlib
-import json
 import shutil
 import subprocess
 import tempfile
@@ -35,9 +34,11 @@ def run(work):
     assert hashlib.sha256((out / 'block130.exe').read_bytes()).hexdigest() == (
         'c3c4dc5118a39f513c2660f09607f831b78d25d96ef2ab7b2d58388244f07184')
     for file, license_file in [('LICENSE.remaster.txt', 'LICENSE'),
+                               ('LICENSE.block130.txt', 'LICENSES/BLOCK130.txt'),
                                ('LICENSE.cnc-ddraw.txt', 'LICENSES/cnc-ddraw-MIT.txt'),
                                ('LICENSE.cnc-ddraw-notices.txt', 'LICENSES/cnc-ddraw-bundled-notices.txt')]:
-        assert (out / file).read_bytes() == (ROOT / license_file).read_bytes()
+        assert not (out / file).exists()
+        assert (out / 'LICENSES' / file).read_bytes() == (ROOT / license_file).read_bytes()
     saved = ['block130-run.sav', 'block130.sys', 'block130.dat', 'block130-modern.ini',
              'wave/custom/title.wav', 'custom/level.txt']
     for name in saved:
@@ -51,9 +52,12 @@ def run(work):
     assert b'Arcade skipped' in patch()
     assert not list(work.rglob('attack.dll'))
     assert (out / 'wave/original/ball.wav').read_bytes() == wave
+    (src / 'README.TXT').write_text('Unrelated package notes', encoding='utf-8')
     patch('--arcade', out / 'wave/original')
-    manifest = json.loads((out / 'patch-manifest.json').read_text(encoding='utf-8'))
-    assert 'ball.wav' in manifest['sound_packs']['arcade']
+    notice = (out / 'LICENSES/LICENSE.block130.txt').read_text(encoding='utf-8')
+    assert '著作権について' in notice and 'KENTA(22)' in notice and 'EZSound System' in notice
+    assert (out / 'wave/arcade/ball.wav').read_bytes() == wave
+    assert not (out / 'patch-manifest.json').exists()
     assert all((out / name).read_bytes() == b'keep' for name in saved)
     # A collision partway through the update should restore the previous files.
     (out / 'B130D.dll').write_bytes(b'old')

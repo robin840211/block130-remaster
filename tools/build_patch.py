@@ -62,45 +62,32 @@ def build(source, output):
         renderer = package.read('ddraw.dll')
     if digest(renderer) != RENDERER_SHA256:
         raise ValueError('cnc-ddraw renderer SHA-256 mismatch')
-    license_text = (ROOT / 'LICENSES' / 'cnc-ddraw-MIT.txt').read_text(encoding='utf-8')
     output.mkdir(parents=True, exist_ok=True)
     (output / 'block130.exe').write_bytes(data)
     (output / 'B130R.dll').write_bytes(renderer)
     shutil.copyfile(shim, output / 'B130D.dll')
     shutil.copyfile(ROOT / 'config' / 'ddraw.ini', output / 'ddraw.ini')
-    (output / 'LICENSE.cnc-ddraw.txt').write_text(license_text, encoding='utf-8')
-    shutil.copyfile(ROOT / 'LICENSES' / 'cnc-ddraw-bundled-notices.txt', output / 'LICENSE.cnc-ddraw-notices.txt')
-    sound_packs = {}
+    licenses = output / 'LICENSES'
+    licenses.mkdir(exist_ok=True)
+    shutil.copyfile(ROOT / 'LICENSE', licenses / 'LICENSE.remaster.txt')
+    shutil.copyfile(ROOT / 'LICENSES/BLOCK130.txt', licenses / 'LICENSE.block130.txt')
+    shutil.copyfile(ROOT / 'LICENSES/cnc-ddraw-MIT.txt', licenses / 'LICENSE.cnc-ddraw.txt')
+    shutil.copyfile(ROOT / 'LICENSES/cnc-ddraw-bundled-notices.txt', licenses / 'LICENSE.cnc-ddraw-notices.txt')
     for name in ('original', 'arcade'):
         folder = ROOT / 'assets' / 'wave' / name
         target = output / 'wave' / name
         if target.exists():
             shutil.rmtree(target)
         target.mkdir(parents=True)
-        sound_packs[name] = {}
         if folder.is_dir():
             for wave in sorted(folder.iterdir()):
                 if wave.is_file() and wave.suffix.lower() == '.wav':
                     shutil.copyfile(wave, target / wave.name)
-                    sound_packs[name][wave.name] = digest(wave.read_bytes())
     # The player's own sounds live here; it is created once and never replaced.
     (output / 'wave' / 'custom').mkdir(parents=True, exist_ok=True)
     for filename in ('block130.sys', 'block130.dat', 'block130-modern.ini'):
         if (source / filename).exists() and not (output / filename).exists():
             shutil.copyfile(source / filename, output / filename)
-    manifest = {
-        'source_sha256': ORIGINAL_SHA256,
-        'patched_sha256': digest(data),
-        'renderer_sha256': RENDERER_SHA256,
-        'compat_sha256': digest(shim.read_bytes()),
-        'compat_build': build_info,
-        'renderer_release': RELEASE,
-        'sound_packs': sound_packs,
-        'edits': [{'offset': hex(o), 'before': b.hex(), 'after': a.hex(), 'purpose': p}
-                  for o, b, a, p in EDITS],
-    }
-    (output / 'patch-manifest.json').write_text(json.dumps(manifest, indent=2), encoding='utf-8')
-    return manifest
 
 
 if __name__ == '__main__':
@@ -108,4 +95,4 @@ if __name__ == '__main__':
     parser.add_argument('--source', type=Path, default=ROOT / 'original')
     parser.add_argument('--output', type=Path, default=ROOT / 'bin')
     args = parser.parse_args()
-    print(json.dumps(build(args.source.resolve(), args.output.resolve()), indent=2))
+    build(args.source.resolve(), args.output.resolve())

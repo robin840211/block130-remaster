@@ -1,9 +1,11 @@
 #include <windows.h>
 #include "patcher.h"
+PATCH_ICON ICON "../obj/Patcher/patcher.ico"
 SHIM RCDATA "../obj/native/B130D.dll"
 RENDERER RCDATA "../obj/deps/ddraw.dll"
 CONFIG RCDATA "../config/ddraw.ini"
 TERMS RCDATA "../LICENSE"
+BLOCK_LICENSE RCDATA "../LICENSES/BLOCK130.txt"
 CNC RCDATA "../LICENSES/cnc-ddraw-MIT.txt"
 BUNDLED RCDATA "../LICENSES/cnc-ddraw-bundled-notices.txt"
 MINIZ_LICENSE RCDATA "../LICENSES/miniz-MIT.txt"

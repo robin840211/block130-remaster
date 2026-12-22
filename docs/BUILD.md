@@ -17,7 +17,7 @@ msbuild .\block130-remaster.sln /m
 Start-Process .\release\Block130Patcher.exe -ArgumentList '--source original --output bin' -Wait -NoNewWindow
 ```
 
-The first build downloads and verifies cnc-ddraw 7.1.0.0 and miniz 3.1.2. The cache and intermediate files live in `obj/`. The offline patcher embeds both DLLs, configuration and licenses. Add `--original assets/wave/original --arcade assets/wave/arcade` or pass ZIP paths to install optional sounds. The output `patch-manifest.json` records game, DLL and sound hashes. Run `python tests/verify_patcher.py` with `original/block130.exe` to test the installer.
+The first build downloads and verifies cnc-ddraw 7.1.0.0 and miniz 3.1.2. The cache and intermediate files live in `obj/`. The offline patcher embeds both DLLs, configuration and licenses. Add `--original assets/wave/original --arcade assets/wave/arcade` or pass ZIP paths to install optional sounds. The installer puts license files in `LICENSES/` inside the game folder. Run `python tests/verify_patcher.py` with `original/block130.exe` to test the installer.
 
 | File offset | Change |
 | --- | --- |

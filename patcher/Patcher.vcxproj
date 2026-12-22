@@ -56,4 +56,5 @@
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <Import Project="dependencies.targets" />
+  <Import Project="icon.targets" />
 </Project>

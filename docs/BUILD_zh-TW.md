@@ -17,7 +17,7 @@ msbuild .\block130-remaster.sln /m
 Start-Process .\release\Block130Patcher.exe -ArgumentList '--source original --output bin' -Wait -NoNewWindow
 ```
 
-首次建置會下載並核對 cnc-ddraw 7.1.0.0 和 miniz 3.1.2。快取與編譯中繼檔位於 `obj/`。Patcher 內嵌兩個 DLL、設定與授權，可離線使用。命令列可加上 `--original assets/wave/original --arcade assets/wave/arcade` 或指定 ZIP。輸出目錄的 `patch-manifest.json` 記錄遊戲、DLL 與音效雜湊。使用 Python 可執行 `python tests/verify_patcher.py`，測試需要 `original/block130.exe`。
+首次建置會下載並核對 cnc-ddraw 7.1.0.0 和 miniz 3.1.2。快取與編譯中繼檔位於 `obj/`。Patcher 內嵌兩個 DLL、設定與授權，可離線使用。命令列可加上 `--original assets/wave/original --arcade assets/wave/arcade` 或指定 ZIP。授權檔集中在輸出目錄的 `LICENSES/`。使用 Python 可執行 `python tests/verify_patcher.py`，測試需要 `original/block130.exe`。
 
 | 檔案偏移 | 修改 |
 | --- | --- |

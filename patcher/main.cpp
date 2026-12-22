@@ -51,8 +51,18 @@ static void browse(HWND h,int id) {
     }
 }
 
+static void setIcons(HWND h) {
+    for (int size : {ICON_SMALL, ICON_BIG}) {
+        int px = GetSystemMetrics(size == ICON_SMALL ? SM_CXSMICON : SM_CXICON);
+        auto icon = LoadImageW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(PATCH_ICON),
+                               IMAGE_ICON, px, px, LR_SHARED);
+        SendMessageW(h, WM_SETICON, size, reinterpret_cast<LPARAM>(icon));
+    }
+}
+
 static INT_PTR CALLBACK notices(HWND h,UINT msg,WPARAM wp,LPARAM) {
     if (msg==WM_INITDIALOG) {
+        setIcons(h);
         SetDlgItemTextW(h,TEXTBOX,licenses().c_str());
         return TRUE;
     }
@@ -68,6 +78,7 @@ static INT_PTR CALLBACK gui(HWND h,UINT msg,WPARAM wp,LPARAM) {
     static array<fs::path,2> autoSound;
     try {
         if (msg==WM_INITDIALOG) {
+            setIcons(h);
             DragAcceptFiles(h,TRUE);
             EnableWindow(GetDlgItem(h,IDOK),FALSE);
             auto paths = defaults();

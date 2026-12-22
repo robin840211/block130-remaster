@@ -101,9 +101,10 @@ def run(renderer, seconds, play=False, source=None, work_dir=None, scenario=None
         raise RuntimeError('Renderer mismatch')
     hashes = {name: hashlib.sha256((source / name).read_bytes()).hexdigest()
               for name in ('block130.exe', 'B130D.dll', 'B130R.dll', 'ddraw.ini')}
-    manifest = json.loads((source / 'patch-manifest.json').read_text(encoding='utf-8'))
-    if hashes['B130D.dll'] != manifest['compat_sha256']:
-        raise RuntimeError('Compatibility DLL differs from the patch manifest')
+    builds = (ROOT / 'obj/native/B130D.dll', ROOT / 'obj/B130D.dll')
+    if not any(dll.is_file() and hashlib.sha256(dll.read_bytes()).hexdigest() == hashes['B130D.dll']
+               for dll in builds):
+        raise RuntimeError('Compatibility DLL differs from local builds')
     folder = (work_dir or ROOT / 'obj' / 'verify' / (renderer + '-v3')).resolve()
     if folder == source or folder == (ROOT / 'original').resolve():
         raise ValueError('Select a separate test working directory')

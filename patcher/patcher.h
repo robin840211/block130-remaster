@@ -1,4 +1,5 @@
 #pragma once
+#define PATCH_ICON 1
 #define APP 100
 #define NOTICES 101
 #define GAME 110
@@ -16,6 +17,7 @@
 #define CNC 204
 #define BUNDLED 205
 #define MINIZ_LICENSE 206
+#define BLOCK_LICENSE 207
 #ifndef RC_INVOKED
 #include <windows.h>
 #include <filesystem>
