@@ -68,6 +68,8 @@ def exercise(process, hwnd, folder):
     opened(0x4b8d38)
     capture_surface(process, folder / 'options-arcade.png')
     click(320, 248)
+    buffers(process, 'custom', 2)
+    click(320, 248)
     buffers(process, 'original', 18)
     click(320, 248)
     buffers(process, 'arcade', 20)
