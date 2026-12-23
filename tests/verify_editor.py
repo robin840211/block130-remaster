@@ -147,6 +147,27 @@ def exercise(process, hwnd, folder):
     assert saved.read_text(encoding='utf-8') == expected
     result['all_types_save_and_erase'] = True
 
+    # A fast drag fills the cells between two frames, and UNDO takes the whole stroke back.
+    mouse.move(48, 200)
+    time.sleep(0.1)
+    checked(post(hwnd, 0x201, 1, (200 << 16) | 48))
+    time.sleep(0.1)
+    mouse.move(432, 200)
+    time.sleep(0.1)
+    checked(post(hwnd, 0x202, 0, (200 << 16) | 432))
+    time.sleep(0.3)
+    click(568, 320)
+    dismiss_notice('stroke-saved-popup')
+    stroke = list(grid)
+    stroke[11 * 15 + 1:11 * 15 + 14] = [0] * 13
+    assert saved.read_text(encoding='utf-8') == 'BLOCK130 LEVEL 1\n' + ''.join(
+        ' '.join(map(str, stroke[row * 15:(row + 1) * 15])) + '\n' for row in range(26))
+    click(568, 296)  # UNDO
+    click(568, 320)
+    dismiss_notice('undo-saved-popup')
+    assert saved.read_text(encoding='utf-8') == expected
+    result['stroke_fill_and_undo'] = True
+
     click(568, 392)  # STAGES: nothing unsaved, so no question
     stages_capture = capture('stages-list')
     assert image_region(stages_capture, (352, 64, 592, 272)) != image_region(
@@ -360,6 +381,13 @@ def exercise(process, hwnd, folder):
     mouse.move(0, 0)
     assert image_region(capture('builtin-one-row'), (32, 64, 320, 340)) == image_region(one, (32, 64, 320, 340))
     click(472, 348)  # USE AS TEMPLATE
+    name('probe')  # another stage's file: SAVE asks first
+    click(568, 320)
+    time.sleep(0.5)
+    capture('overwrite-prompt')
+    click(320, 296)  # CANCEL
+    time.sleep(0.5)
+    assert saved.read_text(encoding='utf-8') == expected
     name('copy3')
     click(568, 320)
     dismiss_notice('template-saved-popup')
@@ -367,6 +395,13 @@ def exercise(process, hwnd, folder):
     flat = [value for row in stage3 for value in row] if isinstance(stage3[0], list) else stage3
     assert (custom / 'copy3.txt').read_text(encoding='utf-8') == 'BLOCK130 LEVEL 1\n' + ''.join(
         ' '.join(map(str, flat[row * 15:(row + 1) * 15])) + '\n' for row in range(26))
+    name('probe')
+    click(568, 320)
+    time.sleep(0.5)
+    click(320, 232)  # YES
+    dismiss_notice('overwrite-saved-popup')
+    assert saved.read_text(encoding='utf-8') == (custom / 'copy3.txt').read_text(encoding='utf-8')
+    result['overwrite_asks_first'] = True
     put(process, 0x41D488 + 2 * 0x140, struct.pack('<i', 5999999))
     result['builtin_limited_and_template_copy'] = True
     key(0x1B)

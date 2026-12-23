@@ -39,9 +39,15 @@ static int listing, tab, loaded;
 static int list_selected, preview_ready;
 static int builtin_stages[50], builtin_count;
 static Level preview;
+/* One undo step per stroke; the oldest is dropped when the list is full. */
+static Level undo_steps[100];
+static int undo_count, stroke, stroke_saved, last_col, last_row;
+/* The file this stage came from or was last saved to: saving over any other file asks first. */
+static char origin_name[25];
+static int leave_after_save;
 static int wait_for_release;
 static unsigned int navigation_keys;
-enum { MODAL_NONE, MODAL_ERROR, MODAL_PAUSE, MODAL_SAVED, MODAL_EXIT, MODAL_DELETE, MODAL_UNSAVED, MODAL_RESUME };
+enum { MODAL_NONE, MODAL_ERROR, MODAL_PAUSE, MODAL_SAVED, MODAL_EXIT, MODAL_DELETE, MODAL_UNSAVED, MODAL_RESUME, MODAL_OVERWRITE };
 static int dirty;
 static const char *action_title="SAVE";
 static int modal, title_was_down, right_return;
@@ -274,7 +280,7 @@ static int level_path(char *path, const char *name)
     return 1;
 }
 
-static void save_level(void)
+static void write_level(void)
 {
     char path[MAX_PATH], temporary[MAX_PATH];
     action_title = "SAVE";
@@ -291,7 +297,32 @@ static void save_level(void)
     if (ok) ok = MoveFileExA(temporary, path, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
     if (!ok) DeleteFileA(temporary);
     strcpy_s(notice, sizeof(notice), ok ? "SAVED" : "FAIL: SAVE");
-    if (ok) dirty = 0;
+    if (ok) { dirty = 0; loaded = 1; strcpy_s(origin_name, sizeof(origin_name), level_name); }
+}
+
+static void show_stages(void);
+
+/* After a save that was asked for on the way out, go on to the stage page. */
+static void finish_save(void)
+{
+    if (!leave_after_save) return;
+    leave_after_save=0;
+    if (strcmp(notice,"SAVED")) return;
+    notice[0]=0; sound(13,0); show_stages();
+}
+
+static void save_level(int leave)
+{
+    char path[MAX_PATH];
+    leave_after_save=leave;
+    action_title = "SAVE";
+    if (level_path(path, level_name) && level_validate(&draft, notice, sizeof(notice)) &&
+        _stricmp(level_name, origin_name) && GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES) {
+        modal=MODAL_OVERWRITE; begin_panel(&modal_animation); reset_input(); sound(12,0);
+        return;
+    }
+    write_level();
+    finish_save();
 }
 
 static int compare_names(const void *a, const void *b) { return _stricmp(a, b); }
@@ -377,6 +408,7 @@ static void new_level(void)
     notice[0] = 0;
     name_focus = 0;
     dirty = loaded = 0;
+    undo_count = stroke = 0; origin_name[0] = 0;
 }
 
 /* Leaving drops the whole editing session: the stage, its name, the selected
@@ -636,7 +668,7 @@ static void stage_action(int action)
         strcpy_s(level_name,sizeof(level_name),files[list_selected]);
         /* Content that cannot be read opens as an empty stage, after saying so. */
         if (!read_level(level_name,&draft)) empty_level(&draft);
-        loaded=1;
+        loaded=1; strcpy_s(origin_name,sizeof(origin_name),level_name);
         listing=0; reset_input(); wait_for_release=1;
         if (!notice[0]) sound(12,0);
     } else if (action==2 && !tab) {
@@ -666,7 +698,7 @@ static void open_exit(int from_key)
 
 static void draw_modal(POINT cursor, int pressed)
 {
-    int compact=modal==MODAL_EXIT || modal==MODAL_DELETE;
+    int compact=modal==MODAL_EXIT || modal==MODAL_DELETE || modal==MODAL_OVERWRITE;
     int ready=modal==MODAL_PAUSE ? animated_panel(&modal_animation,136,152,368,240) :
         modal==MODAL_UNSAVED ? animated_panel(&modal_animation,176,136,288,224) :
         modal==MODAL_RESUME ? animated_panel(&modal_animation,128,120,384,272) :
@@ -689,6 +721,19 @@ static void draw_modal(POINT cursor, int pressed)
         centered(320,224,"YES",yes); centered(320,288,"CANCEL",cancel);
         if (pressed && yes) { modal=MODAL_NONE; reset_input(); wait_for_release=1; sound(13,0); delete_stage(); }
         else if (pressed && cancel) dismiss_modal();
+    } else if (modal==MODAL_OVERWRITE) {
+        char line[40];
+        centered(320,160,"OVERWRITE?",2);
+        sprintf_s(line,sizeof(line),"%s.txt",level_name); centered(320,192,line,0);
+        int yes=hit(cursor,216,224,208,16), cancel=hit(cursor,216,288,208,16);
+        centered(320,224,"YES",yes); centered(320,288,"CANCEL",cancel);
+        if (pressed && yes) {
+            modal=MODAL_NONE; reset_input(); wait_for_release=1;
+            write_level();
+            if (leave_after_save && strcmp(notice,"SAVED")) leave_after_save=0;
+            finish_save();
+        }
+        else if (pressed && cancel) { leave_after_save=0; dismiss_modal(); }
     } else if (modal==MODAL_RESUME) {
         char line[40];
         centered(320,136,"RESUME?",2);
@@ -725,12 +770,9 @@ static void draw_modal(POINT cursor, int pressed)
             centered(320,y,labels[i],hover);
             if (!pressed || !hover) continue;
             if (i==2) { dismiss_modal(); return; }
-            if (i==0) {
-                save_level();
-                if (strcmp(notice,"SAVED")) { modal=MODAL_NONE; show_notice(); return; }
-                notice[0]=0;
-            }
-            modal=MODAL_NONE; sound(13,0); show_stages();
+            modal=MODAL_NONE;
+            if (i==0) { save_level(1); if (!modal) show_notice(); return; }
+            sound(13,0); show_stages();
             return;
         }
     } else if (modal==MODAL_ERROR || modal==MODAL_SAVED) {
@@ -827,6 +869,14 @@ static int next_variant(int index)
     return type;
 }
 
+static void undo(void)
+{
+    if (!undo_count || stroke) return;
+    draft = undo_steps[--undo_count];
+    dirty = 1; notice[0] = 0;
+    sound(13,0);
+}
+
 static void draw_editor(void)
 {
     ((GameVoid)0x004025a0)();
@@ -849,13 +899,28 @@ static void draw_editor(void)
     centered(256,0,"LEVEL EDITOR",2);
     for (int x = 0; x <= LEVEL_COLS; ++x) fill(16+x*32,16,1,417,3);
     for (int y = 0; y <= LEVEL_ROWS; ++y) fill(16,16+y*16,481,1,3);
+    if (!left_down && !right_down) stroke = 0;
     if (!modal && !wait_for_release && hit(cursor,16,16,480,416) && (left_down || right_down)) {
         int col = (cursor.x - 16) / 32, row = (cursor.y - 16) / 16;
         int placed = right_down ? -1 : brush;
-        if (draft.cells[row * LEVEL_COLS + col] != placed) dirty = 1;
-        draft.cells[row * LEVEL_COLS + col] = placed;
+        if (!stroke) { stroke = 1; stroke_saved = 0; last_col = col; last_row = row; }
+        /* Fill every cell between the last frame's position and this one, so a fast drag leaves no gaps. */
+        int steps = abs(col - last_col) > abs(row - last_row) ? abs(col - last_col) : abs(row - last_row);
+        for (int step = 0; step <= steps; ++step) {
+            int x = steps ? last_col + (col - last_col) * step / steps : col;
+            int y = steps ? last_row + (row - last_row) * step / steps : row;
+            int *cell = draft.cells + y * LEVEL_COLS + x;
+            if (*cell == placed) continue;
+            if (!stroke_saved) {
+                if (undo_count == 100) memmove(undo_steps, undo_steps + 1, sizeof(undo_steps) - sizeof(*undo_steps));
+                else ++undo_count;
+                undo_steps[undo_count - 1] = draft; stroke_saved = 1;
+            }
+            *cell = placed; dirty = 1;
+        }
+        last_col = col; last_row = row;
         notice[0] = 0; name_focus = 0;
-    }
+    } else stroke = 0;
     for (int i = 0; i < LEVEL_CELLS; ++i) {
         if (draft.cells[i] >= 0)
             block_sprite(16+(i%LEVEL_COLS)*32,16+(i/LEVEL_COLS)*16,draft.cells[i]);
@@ -871,23 +936,24 @@ static void draw_editor(void)
             brush_index=i; brush=i==13 ? -1 : brush_variants[i]; name_focus=0;
         }
     }
-    const char *labels[] = {"SAVE", "TEST", "STAGES"};
-    for (int i = 0; i < 3; ++i) {
-        int y = 320 + i*32;
+    const char *labels[] = {"UNDO", "SAVE", "TEST", "STAGES"};
+    for (int i = 0; i < 4; ++i) {
+        int y = 288 + i*32;
         int hover = !modal && hit(cursor,504,y,128,24);
         centered(568,y,labels[i],hover);
         if (pressed && hover) {
             name_focus = 0;
-            if (i == 0) save_level();
-            if (i == 1) start_trial();
-            if (i == 2) request_leave();
+            if (i == 0) undo();
+            if (i == 1) save_level(0);
+            if (i == 2) start_trial();
+            if (i == 3) request_leave();
         }
     }
     if (!modal && pressed && hit(cursor,16,440,480,18)) { name_focus=replace_name=1; }
     char label[64];
     sprintf_s(label,sizeof(label),"NAME: %s%s",level_name,name_focus ? "_" : "");
     text(16,440,label,name_focus);
-    text(16,460,"LEFT: DRAW  RIGHT: ERASE  F5: TEST  ESC: STAGES",0);
+    text(16,460,"LEFT: DRAW  RIGHT: ERASE  CTRL+Z: UNDO  F5: TEST",0);
     if (strncmp(notice,"FAIL:",5) && strcmp(notice,"SAVED")) centered(568,432,notice,0);
     int old_modal=modal;
     show_notice();
@@ -1167,6 +1233,7 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LP
                 else request_leave();
             }
             else if (wparam == VK_F5 && !listing) start_trial();
+            else if (wparam == 'Z' && GetKeyState(VK_CONTROL) < 0 && !listing && !modal) undo();
             else if (wparam == VK_RETURN) name_focus=0;
             return 0;
         }
