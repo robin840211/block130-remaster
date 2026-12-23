@@ -859,9 +859,28 @@ static BOOL WINAPI peek_message(MSG *message,HWND window,UINT first,UINT last,UI
     return peek(message,window,0,WM_MOUSEMOVE-1,flags) || peek(message,window,WM_MOUSEMOVE+1,0xffff,flags);
 }
 
+/* The renderer centres the window on the primary monitor; start on the one the player is using. */
+static void place_on_active_monitor(void)
+{
+    HWND window=*(HWND *)0x0049d29c;
+    POINT cursor; RECT frame; MONITORINFO active={sizeof active};
+    if (!GetPhysicalCursorPos(&cursor) || !GetWindowRect(window,&frame)) return;
+    HMONITOR monitor=MonitorFromPoint(cursor,MONITOR_DEFAULTTONEAREST);
+    if (monitor==MonitorFromWindow(window,MONITOR_DEFAULTTONEAREST) || !GetMonitorInfoA(monitor,&active)) return;
+    int width=frame.right-frame.left, height=frame.bottom-frame.top;
+    int x=active.rcWork.left+(active.rcWork.right-active.rcWork.left-width)/2;
+    int y=active.rcWork.top+(active.rcWork.bottom-active.rcWork.top-height)/2;
+    if (y<active.rcWork.top) y=active.rcWork.top;
+    HDWP move=BeginDeferWindowPos(1); /* the renderer ignores a plain SetWindowPos on this window */
+    if (move) move=DeferWindowPos(move,window,NULL,x,y,0,0,SWP_NOSIZE|SWP_NOZORDER|SWP_NOACTIVATE);
+    if (move) EndDeferWindowPos(move);
+}
+
 static int __cdecl frame(void)
 {
+    static int placed;
     static DWORD last_frame;
+    if (!placed) { placed=1; place_on_active_monitor(); }
     move_seen=0;
 
     if (unfocused) { Sleep(10); return 1; }
