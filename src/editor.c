@@ -31,7 +31,7 @@ static char level_name[25] = "untitled";
 static char notice[64];
 static char custom_directory[MAX_PATH];
 static WNDPROC previous_proc;
-static int unfocused;
+static int unfocused, move_seen, limit_moves;
 static char (*files)[25];
 static size_t file_count, file_page;
 static int browsing;
@@ -844,9 +844,25 @@ static void draw_result_animation(DWORD elapsed)
     else if (state==2) ((GameVoid)0x00404af0)();
 }
 
+/* The original loop drains every queued message before it draws, and a mouse that reports
+   thousands of moves a second can keep it there. One move per frame is enough: positions
+   are read with GetCursorPos. [Input] LimitMouseMoves=0 in block130-modern.ini turns it off. */
+static BOOL WINAPI peek_message(MSG *message,HWND window,UINT first,UINT last,UINT flags)
+{
+    typedef BOOL (WINAPI *Peek)(MSG *,HWND,UINT,UINT,UINT);
+    Peek peek=*(Peek *)0x00419140;
+    if (!limit_moves || !move_seen) {
+        BOOL found=peek(message,window,first,last,flags);
+        if (found && message->message==WM_MOUSEMOVE) move_seen=1;
+        return found;
+    }
+    return peek(message,window,0,WM_MOUSEMOVE-1,flags) || peek(message,window,WM_MOUSEMOVE+1,0xffff,flags);
+}
+
 static int __cdecl frame(void)
 {
     static DWORD last_frame;
+    move_seen=0;
 
     if (unfocused) { Sleep(10); return 1; }
     /* Time spent without focus, or held up by a window drag or resize, is not play time. */
@@ -1074,6 +1090,19 @@ BOOL editor_install(const char *directory)
     for (int i=0;i<4;++i)
         if (!hook_call(draw_calls[i],0x00406c00,(uintptr_t)draw_trial)) return FALSE;
     SetLastError(0);
+    char settings[MAX_PATH];
+    sprintf_s(settings,MAX_PATH,"%sblock130-modern.ini",directory);
+    limit_moves=GetPrivateProfileIntA("Input","LimitMouseMoves",1,settings)!=0;
+    /* mov esi,[PeekMessageA] at the top of the message loop becomes mov esi,peek_message. */
+    static const BYTE load_peek[]={0x8b,0x35,0x40,0x91,0x41,0x00};
+    BYTE *site=(BYTE *)0x00408fb9, patch[6]={0xbe,0,0,0,0,0x90};
+    uintptr_t target=(uintptr_t)peek_message;
+    DWORD protection, unused;
+    memcpy(patch+1,&target,4);
+    if (memcmp(site,load_peek,6)!=0 || !VirtualProtect(site,6,PAGE_EXECUTE_READWRITE,&protection)) return FALSE;
+    memcpy(site,patch,6);
+    VirtualProtect(site,6,protection,&unused);
+    FlushInstructionCache(GetCurrentProcess(),site,6);
     previous_proc=(WNDPROC)SetWindowLongPtrA(*(HWND *)0x0049d29c,GWLP_WNDPROC,(LONG_PTR)window_proc);
     return previous_proc != NULL || GetLastError()==0;
 }
