@@ -31,6 +31,7 @@ static char level_name[25] = "untitled";
 static char notice[64];
 static char custom_directory[MAX_PATH];
 static WNDPROC previous_proc;
+static int unfocused;
 static char (*files)[25];
 static size_t file_count, file_page;
 static int browsing;
@@ -845,6 +846,12 @@ static void draw_result_animation(DWORD elapsed)
 
 static int __cdecl frame(void)
 {
+    static DWORD last_frame;
+
+    if (unfocused) { Sleep(10); return 1; }
+    /* Time spent without focus, or held up by a window drag or resize, is not play time. */
+    if (GetTickCount()-last_frame>200) GI(0x00428f60)=(int)GetTickCount();
+    last_frame=GetTickCount();
     if (!editing && !trial && !modal && GI(0x00421308)==0x40) {
         title_phase=GI(0x004baf20); title_timer=GI(0x004baf24);
     }
@@ -945,7 +952,15 @@ static void __cdecl start_stage(void)
 static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
 {
     if (message == WM_CLOSE || message == WM_DESTROY) { run_leave_save(); finish_trial(""); }
-    if (message == WM_KILLFOCUS) { reset_input(); navigation_keys=0; right_return=0; }
+    if (message == WM_SETFOCUS) unfocused=0;
+    if (message == WM_KILLFOCUS) {
+        int state=GI(0x00421308);
+        if ((state==1 || state==2) && !modal) { /* leave play paused rather than resume it blind */
+            if (trial) { if (GI(0x004b8da8)==1) pause_trial(); }
+            else if (!editing && top_dialog()<0) CallWindowProcA(previous_proc,window,WM_KEYDOWN,VK_SPACE,0);
+        }
+        reset_input(); navigation_keys=0; right_return=0; unfocused=1;
+    }
     unsigned int key=wparam==VK_ESCAPE ? 1u : wparam==VK_F5 ? 2u : 0u;
     if (key && message==WM_KEYUP) navigation_keys &= ~key;
     if (key && message==WM_KEYDOWN) {
