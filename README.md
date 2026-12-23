@@ -16,7 +16,8 @@ The original program still runs the game; the fixes and new features come from D
 
 **Added**
 
-- **Level editor** on the title screen. Stages are saved as `.txt` files in `custom` and can be shared.
+- **Level editor** on the title screen. Its stage page lists your stages with a preview and lets you play, edit or delete them. Stages are saved as `.txt` files in `custom` and can be shared.
+- **Built-in stages as templates.** A stage you have cleared can be copied into the editor as a starting point.
 - **Resume for TIME TRIAL.** An unfinished run is remembered; the next time you can continue from the stage you reached with the clock where you left it, or restart.
 - **Pause menu on ESC.** In the original, ESC quits the program.
 - **Pauses when the window loses focus.** Time lost to that, or to dragging the window, is not added to your record.
@@ -80,7 +81,7 @@ The file names are fixed: `ball`, `bgm`, `big`, `block`, `block2`, `change`, `cl
 | Ctrl+Tab | Release the mouse from the window |
 | Alt+Enter | Switch between window and full screen |
 
-TIME TRIAL MODE plays all 50 stages against the clock. Finishing it unlocks FREE MODE, where any stage can be chosen. In the level editor, the left button draws, the right button erases, and F5 tries the stage.
+TIME TRIAL MODE plays all 50 stages against the clock. Finishing it unlocks FREE MODE, where any stage can be chosen. In the level editor, the left button draws, the right button erases, Ctrl+Z undoes a stroke, and F5 tries the stage.
 
 ## Legal
 
