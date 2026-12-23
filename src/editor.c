@@ -34,12 +34,15 @@ static WNDPROC previous_proc;
 static int unfocused, move_seen, limit_moves;
 static char (*files)[25];
 static size_t file_count, file_page;
-static int browsing;
+/* The stage page lists custom files and the built-in stages; the editor is entered from it. */
+static int listing, tab, loaded;
+static int list_selected, preview_ready;
+static int builtin_stages[50], builtin_count;
+static Level preview;
 static int wait_for_release;
 static unsigned int navigation_keys;
-enum { MODAL_NONE, MODAL_ERROR, MODAL_PAUSE, MODAL_SAVED, MODAL_EXIT, MODAL_LEAVE, MODAL_UNSAVED, MODAL_RESUME };
-static int dirty, pending_action;
-enum { ACTION_LEAVE, ACTION_NEW, ACTION_LOAD };
+enum { MODAL_NONE, MODAL_ERROR, MODAL_PAUSE, MODAL_SAVED, MODAL_EXIT, MODAL_DELETE, MODAL_UNSAVED, MODAL_RESUME };
+static int dirty;
 static const char *action_title="SAVE";
 static int modal, title_was_down, right_return;
 static char error_title[24], error_lines[2][40];
@@ -50,8 +53,7 @@ typedef struct {
 } NativeDialog;
 typedef char NativeDialogSizeCheck[sizeof(NativeDialog)==0x38 ? 1 : -1];
 typedef struct { NativeDialog dialog; int phase; } PanelAnimation;
-static PanelAnimation modal_animation, browser_animation;
-static size_t browser_selection;
+static PanelAnimation modal_animation;
 
 static void begin_panel(PanelAnimation *animation)
 {
@@ -102,6 +104,18 @@ static void block_sprite(int x, int y, int type)
         sprite(x + 8, y, icon);
     }
     sprite(x, y, source);
+}
+
+/* Half-size brick for the stage page preview. */
+static void small_block(int x, int y, int type)
+{
+    LPDIRECTDRAWSURFACE back=*(LPDIRECTDRAWSURFACE *)0x004baf38, atlas=*(LPDIRECTDRAWSURFACE *)0x004baf3c;
+    RECT source = {type * 32, 176, type * 32 + 32, 192}, target = {x, y, x + 16, y + 8};
+    if (type == 6 || type == 9) {
+        RECT icon = {type == 6 ? 16 : 144, 144, type == 6 ? 32 : 160, 160}, spot = {x + 4, y, x + 12, y + 8};
+        IDirectDrawSurface_Blt(back, &spot, atlas, &icon, DDBLT_KEYSRC | DDBLT_WAIT, NULL);
+    }
+    IDirectDrawSurface_Blt(back, &target, atlas, &source, DDBLT_KEYSRC | DDBLT_WAIT, NULL);
 }
 
 static int animated_panel(PanelAnimation *animation,int x,int y,int width,int height)
@@ -185,7 +199,7 @@ static int solid(int type) { return type >= 0 && (type < 12 || type > 15); }
 
 static void start_trial(void)
 {
-    action_title = "TEST";
+    action_title = listing ? "PLAY" : "TEST";
     if (!level_validate(&draft, notice, sizeof(notice))) return;
     snapshot();
     stop_audio();
@@ -282,7 +296,7 @@ static void save_level(void)
 
 static int compare_names(const void *a, const void *b) { return _stricmp(a, b); }
 
-static void open_files(void)
+static void scan_files(void)
 {
     free(files); files = NULL; file_count = file_page = 0;
     char pattern[MAX_PATH];
@@ -297,41 +311,72 @@ static void open_files(void)
             *dot = 0;
             if (!valid_name(data.cFileName)) continue;
             void *grown = realloc(files, (file_count + 1) * sizeof(*files));
-            if (!grown) { strcpy_s(notice, sizeof(notice), "FAIL: LOAD"); break; }
+            if (!grown) break;
             files = grown;
             strcpy_s(files[file_count++], sizeof(*files), data.cFileName);
         } while (FindNextFileA(find, &data));
         FindClose(find);
     }
     if (file_count) qsort(files, file_count, sizeof(*files), compare_names);
-    browsing = 1; name_focus = 0;
-    browser_selection=(size_t)-1; begin_panel(&browser_animation); sound(12,0);
 }
 
-static void load_level(size_t index)
+/* Leaves the reason in notice when the file cannot be used. */
+static int read_level(const char *name, Level *out)
 {
     char path[MAX_PATH];
-    action_title = "LOAD";
-    if (index >= file_count || !level_path(path, files[index])) return;
     FILE *stream = NULL;
-    if (fopen_s(&stream, path, "rb") != 0) { strcpy_s(notice,sizeof(notice),"FAIL: LOAD"); return; }
-    int ok = level_read(stream, &draft, notice, sizeof(notice));
+    if (!level_path(path, name)) return 0;
+    if (fopen_s(&stream, path, "rb") != 0) { strcpy_s(notice,sizeof(notice),"FAIL: LOAD"); return 0; }
+    int ok = level_read(stream, out, notice, sizeof(notice));
     fclose(stream);
-    /* Content that cannot be read simply opens as an empty stage. */
-    if (!ok) for (int i = 0; i < LEVEL_CELLS; ++i) draft.cells[i] = -1;
-    strcpy_s(level_name, sizeof(level_name), files[index]);
-    strcpy_s(notice, sizeof(notice), "LOADED");
-    dirty = 0;
-    browsing = 0;
+    return ok;
+}
+
+/* Runs the original loader for one stage and reads the grid back from the play field. */
+static void builtin_level(int stage, Level *out)
+{
+    int times[50], kept_stage=GI(0x00425268), count=GI(0x0041d478);
+    memcpy(times,(void *)0x004251a0,sizeof(times));
+    GI(0x00425268)=stage;
+    ((GameVoid)0x004012d0)();
+    const Block130OriginalBlock *blocks=(const Block130OriginalBlock *)0x004290d8;
+    for (int i=0;i<LEVEL_CELLS;++i) out->cells[i]=blocks[i].state==2 ? blocks[i].type : -1;
+    memcpy((void *)0x004251a0,times,sizeof(times));
+    GI(0x00425268)=kept_stage; GI(0x0041d478)=count;
+}
+
+/* Built-in stages follow FREE MODE: all of them once it is open, before that only the cleared ones. */
+static void scan_builtin(void)
+{
+    builtin_count=0;
+    for (int stage=0;stage<50;++stage) {
+        int best=GI(0x0041d488+stage*0x140); /* first place; 5999999 until someone clears the stage */
+        if (GI(0x0041ce54)==1 || (best>0 && best<5999999)) builtin_stages[builtin_count++]=stage;
+    }
+}
+
+static size_t list_count(void) { return tab ? (size_t)builtin_count : file_count; }
+
+static void select_stage(int index)
+{
+    list_selected=index; preview_ready=0;
+    if (index<0 || (size_t)index>=list_count()) { list_selected=-1; return; }
+    if (tab) { builtin_level(builtin_stages[index],&preview); preview_ready=1; }
+    else { preview_ready=read_level(files[index],&preview); notice[0]=0; } /* a bad file just shows empty */
+}
+
+static void empty_level(Level *level)
+{
+    for (int i = 0; i < LEVEL_CELLS; ++i) level->cells[i] = -1;
 }
 
 static void new_level(void)
 {
-    for (int i = 0; i < LEVEL_CELLS; ++i) draft.cells[i] = -1;
+    empty_level(&draft);
     strcpy_s(level_name, sizeof(level_name), "untitled");
     notice[0] = 0;
     name_focus = 0;
-    dirty = 0;
+    dirty = loaded = 0;
 }
 
 /* Leaving drops the whole editing session: the stage, its name, the selected
@@ -340,11 +385,12 @@ static void leave_editor(void)
 {
     finish_trial("");
     stop_audio();
-    editing = browsing = name_focus = modal = 0;
+    editing = listing = name_focus = modal = 0;
     new_level();
     memcpy(brush_variants,types,sizeof(types));
     brush = brush_index = replace_name = 0;
     free(files); files = NULL; file_count = file_page = 0;
+    list_selected = -1; preview_ready = 0;
     reset_input();
     for (int i = 0; i < 8; ++i) ((GameDialog)0x0040b220)(i);
     GI(0x00421308) = 0x40;
@@ -359,7 +405,8 @@ void editor_open(void)
     if (attributes == INVALID_FILE_ATTRIBUTES || !(attributes & FILE_ATTRIBUTE_DIRECTORY))
         strcpy_s(notice,sizeof(notice),"FAIL: CUSTOM FOLDER");
     stop_audio();
-    editing = 1; browsing = name_focus = modal = 0;
+    editing = listing = 1; tab = name_focus = modal = 0;
+    scan_files(); select_stage(-1);
     for (int i=0;i<8;++i) ((GameDialog)0x0040b220)(i);
     reset_input();
     GI(0x00421308) = 0x200;
@@ -433,13 +480,6 @@ static void dismiss_modal(void)
     reset_input(); sound(13,0);
 }
 
-
-static void close_browser(size_t selection)
-{
-    if (browser_animation.phase==2) return;
-    browser_selection=selection; browser_animation.phase=2;
-    reset_input(); wait_for_release=1; sound(13,0);
-}
 
 /* One unfinished time-trial run, kept in its own file beside the game. Every write ignores errors,
    like the original record saving. */
@@ -538,21 +578,82 @@ static void run_offer(void)
     sound(12,0);
 }
 
-static void run_action(int action)
+/* Back from the editor to the stage page, on the stage that was being edited when it has a file. */
+static void show_stages(void)
 {
-    if (action==ACTION_LEAVE) leave_editor();
-    else if (action==ACTION_NEW) { new_level(); sound(12,0); }
-    else open_files();
+    listing=1; tab=0; name_focus=0;
+    scan_files(); select_stage(-1);
+    for (size_t i=0;i<file_count;++i)
+        if (!_stricmp(files[i],level_name)) { file_page=i/11*11; select_stage((int)i); }
+    reset_input(); wait_for_release=1;
 }
 
-/* Leaving, NEW and LOAD only discard the stage after the player has chosen. */
-static void request_action(int action)
+static int draft_empty(void)
 {
-    if (action!=ACTION_LEAVE && !dirty) { run_action(action); return; }
-    pending_action=action;
-    modal=dirty ? MODAL_UNSAVED : MODAL_LEAVE;
+    for (int i=0;i<LEVEL_CELLS;++i) if (draft.cells[i]>=0) return 0;
+    return 1;
+}
+
+/* Leaving only asks when there is something to lose: a new stage with nothing on it is not. */
+static void request_leave(void)
+{
+    if (!dirty || (!loaded && draft_empty())) { sound(13,0); show_stages(); return; }
+    modal=MODAL_UNSAVED;
     begin_panel(&modal_animation); reset_input();
     sound(12,0);
+}
+
+static void show_error(const char *title,const char *first,const char *second)
+{
+    strcpy_s(error_title,sizeof(error_title),title);
+    strcpy_s(error_lines[0],sizeof(error_lines[0]),first);
+    strcpy_s(error_lines[1],sizeof(error_lines[1]),second);
+    modal=MODAL_ERROR; begin_panel(&modal_animation);
+    reset_input(); wait_for_release=1; sound(10,0);
+}
+
+static void edit_stage(void)
+{
+    listing=0; name_focus=0; notice[0]=0;
+    reset_input(); wait_for_release=1; sound(12,0);
+}
+
+static void stage_action(int action)
+{
+    int chosen=list_selected>=0;
+    if (action==3) { new_level(); edit_stage(); return; }
+    if (action==4) { leave_editor(); return; }
+    if (!chosen) return;
+    if (action==0) { /* PLAY */
+        action_title="PLAY";
+        if (tab) draft=preview;
+        else if (!read_level(files[list_selected],&draft)) return;
+        start_trial();
+    } else if (action==1 && tab) { /* a copy to edit; the built-in stage itself is never written */
+        new_level(); draft=preview; dirty=1; edit_stage();
+    } else if (action==1) {
+        new_level(); action_title="LOAD";
+        strcpy_s(level_name,sizeof(level_name),files[list_selected]);
+        /* Content that cannot be read opens as an empty stage, after saying so. */
+        if (!read_level(level_name,&draft)) empty_level(&draft);
+        loaded=1;
+        listing=0; reset_input(); wait_for_release=1;
+        if (!notice[0]) sound(12,0);
+    } else if (action==2 && !tab) {
+        modal=MODAL_DELETE; begin_panel(&modal_animation); reset_input(); sound(12,0);
+    }
+}
+
+static void delete_stage(void)
+{
+    char path[MAX_PATH];
+    int index=list_selected;
+    if (index>=0 && (size_t)index<file_count && level_path(path,files[index])) DeleteFileA(path);
+    notice[0]=0;
+    scan_files();
+    if ((size_t)index>=file_count) index=(int)file_count-1;
+    file_page=index>0 ? (size_t)index/11*11 : 0;
+    select_stage(index);
 }
 
 static void open_exit(int from_key)
@@ -565,7 +666,7 @@ static void open_exit(int from_key)
 
 static void draw_modal(POINT cursor, int pressed)
 {
-    int compact=modal==MODAL_EXIT || modal==MODAL_LEAVE;
+    int compact=modal==MODAL_EXIT || modal==MODAL_DELETE;
     int ready=modal==MODAL_PAUSE ? animated_panel(&modal_animation,136,152,368,240) :
         modal==MODAL_UNSAVED ? animated_panel(&modal_animation,176,136,288,224) :
         modal==MODAL_RESUME ? animated_panel(&modal_animation,128,120,384,272) :
@@ -581,11 +682,12 @@ static void draw_modal(POINT cursor, int pressed)
             PostMessageA(*(HWND *)0x0049d29c,WM_CLOSE,0,0);
         }
         else if (pressed && cancel) dismiss_modal();
-    } else if (modal==MODAL_LEAVE) {
-        centered(320,160,"LEAVE EDITOR?",2);
+    } else if (modal==MODAL_DELETE) {
+        centered(320,160,"DELETE STAGE?",2);
+        if (list_selected>=0 && (size_t)list_selected<file_count) centered(320,192,files[list_selected],0);
         int yes=hit(cursor,216,224,208,16), cancel=hit(cursor,216,288,208,16);
         centered(320,224,"YES",yes); centered(320,288,"CANCEL",cancel);
-        if (pressed && yes) { modal=MODAL_NONE; leave_editor(); }
+        if (pressed && yes) { modal=MODAL_NONE; reset_input(); wait_for_release=1; sound(13,0); delete_stage(); }
         else if (pressed && cancel) dismiss_modal();
     } else if (modal==MODAL_RESUME) {
         char line[40];
@@ -616,8 +718,7 @@ static void draw_modal(POINT cursor, int pressed)
     } else if (modal==MODAL_UNSAVED) {
         centered(320,152,"UNSAVED CHANGES",2);
         centered(320,184,"SAVE BEFORE",0);
-        centered(320,208,pending_action==ACTION_NEW ? "STARTING NEW?" :
-                         pending_action==ACTION_LOAD ? "LOADING?" : "LEAVING?",0);
+        centered(320,208,"LEAVING?",0);
         const char *labels[]={"SAVE","DISCARD","CANCEL"};
         for (int i=0;i<3;++i) {
             int y=256+i*32, hover=hit(cursor,216,y,208,16);
@@ -629,7 +730,7 @@ static void draw_modal(POINT cursor, int pressed)
                 if (strcmp(notice,"SAVED")) { modal=MODAL_NONE; show_notice(); return; }
                 notice[0]=0;
             }
-            modal=MODAL_NONE; run_action(pending_action);
+            modal=MODAL_NONE; sound(13,0); show_stages();
             return;
         }
     } else if (modal==MODAL_ERROR || modal==MODAL_SAVED) {
@@ -645,7 +746,7 @@ static void draw_modal(POINT cursor, int pressed)
         int adjust=!child && hit(cursor,144,224,352,16);
         centered(320,224,"ADJUST VOLUME",adjust);
         if (adjust && pressed) { audio_volume_show(); reset_input(); }
-        const char *labels[]={"TRY AGAIN","BACK TO EDITOR","CANCEL"};
+        const char *labels[]={"TRY AGAIN",listing ? "BACK TO STAGES" : "BACK TO EDITOR","CANCEL"};
         const int rows[]={272,304,352};
         for (int i=0;i<3;++i) {
             int y=rows[i], hover=!child && hit(cursor,144,y,352,16);
@@ -667,32 +768,55 @@ static void draw_modal(POINT cursor, int pressed)
     }
 }
 
-static void draw_browser(POINT cursor, int pressed)
+static void draw_stages(POINT cursor, int pressed)
 {
-    int ready=animated_panel(&browser_animation,32,56,448,368);
-    if (browser_animation.phase==3) {
-        browsing=0;
-        if (browser_selection!=(size_t)-1) load_level(browser_selection);
-        return;
-    }
-    if (!ready) return;
-    centered(256,64,"LOAD LEVEL",2);
-    if (!file_count) centered(256,112,"NO LEVELS",0);
-    for (size_t i=0;i<11 && file_page+i<file_count;++i) {
-        int y=96+(int)i*24, hover=hit(cursor,48,y,416,20);
-        text(48,y,files[file_page+i],hover);
-        if (pressed && hover) { close_browser(file_page+i); return; }
-    }
-    const char *labels[]={"PREV","NEXT","CANCEL"};
-    for (int i=0;i<3;++i) {
-        int x=48+i*136, hover=hit(cursor,x,384,120,16);
-        text(x,384,labels[i],hover);
-        if (pressed && hover) {
-            if (i==0 && file_page>=11) file_page-=11;
-            if (i==1 && file_page+11<file_count) file_page+=11;
-            if (i==2) close_browser((size_t)-1);
+    static const char *const tabs[]={"CUSTOM","BUILT-IN"};
+    char line[40];
+    size_t count=list_count();
+    centered(320,0,"STAGES",2);
+    for (int i=0;i<2;++i) {
+        int x=104+i*144, hover=!modal && hit(cursor,x-64,28,128,24);
+        if (tab==i) fill(x-56,50,112,2,0);
+        centered(x,32,tabs[i],hover);
+        if (!pressed || !hover || tab==i) continue;
+        if (i==1) {
+            scan_builtin();
+            if (!builtin_count) { show_error("BUILT-IN STAGES","You Must Clear All Stages First !!",""); return; }
         }
+        tab=i; file_page=0; select_stage(-1); sound(12,0);
     }
+    if (!count) text(40,72,"NO STAGES",0);
+    for (size_t i=0;i<11 && file_page+i<count;++i) {
+        int index=(int)(file_page+i), y=72+(int)i*24, hover=!modal && hit(cursor,32,y-2,280,20);
+        if (index==list_selected) { fill(32,y-3,280,22,0); fill(33,y-2,278,20,255); }
+        if (tab) sprintf_s(line,sizeof(line),"STAGE %02d",builtin_stages[index]+1);
+        text(40,y,tab ? line : files[index],hover);
+        if (pressed && hover && index!=list_selected) { select_stage(index); sound(12,0); }
+    }
+    int pages=count ? (int)((count+10)/11) : 1;
+    int previous=!modal && hit(cursor,32,344,64,16), next=!modal && hit(cursor,248,344,64,16);
+    text(40,344,"PREV",previous); text(256,344,"NEXT",next);
+    sprintf_s(line,sizeof(line),"%d / %d",(int)(file_page/11)+1,pages); centered(172,344,line,0);
+    if (pressed && previous && file_page>=11) { file_page-=11; sound(12,0); }
+    if (pressed && next && file_page+11<count) { file_page+=11; sound(12,0); }
+
+    fill(351,63,242,1,3); fill(351,272,242,1,3); fill(351,63,1,210,3); fill(592,63,1,210,3);
+    if (list_selected>=0 && preview_ready)
+        for (int i=0;i<LEVEL_CELLS;++i)
+            if (preview.cells[i]>=0) small_block(352+(i%LEVEL_COLS)*16,64+(i/LEVEL_COLS)*8,preview.cells[i]);
+    if (list_selected>=0) {
+        if (tab) sprintf_s(line,sizeof(line),"STAGE %02d",builtin_stages[list_selected]+1);
+        centered(472,280,tab ? line : files[list_selected],0);
+    }
+    const char *labels[]={"PLAY",tab ? "USE AS TEMPLATE" : "EDIT","DELETE","NEW","MAIN MENU"};
+    static const int rows[]={312,340,368,396,436};
+    for (int i=0;i<5;++i) {
+        if (i==2 && tab) continue;
+        int hover=!modal && hit(cursor,368,rows[i]-2,208,20);
+        centered(472,rows[i],labels[i],hover);
+        if (pressed && hover) { stage_action(i); return; }
+    }
+    text(16,460,"ESC: MAIN MENU",0);
 }
 
 static int next_variant(int index)
@@ -711,13 +835,21 @@ static void draw_editor(void)
     (*(GameCursor *)0x00419114)(&cursor);
     int pressed = left_down && !was_down;
     was_down = left_down;
-    if (browsing || modal) wait_for_release = 1;
+    if (modal) wait_for_release = 1;
     else if (!left_down && !right_down) wait_for_release = 0;
     fill(0,0,640,480,255);
+    if (listing) {
+        int open=modal;
+        if (!modal && !wait_for_release) draw_stages(cursor,pressed); else draw_stages(cursor,0);
+        show_notice();
+        if (modal) draw_modal(cursor,pressed && open==modal);
+        cursor_sprite(cursor);
+        return;
+    }
     centered(256,0,"LEVEL EDITOR",2);
     for (int x = 0; x <= LEVEL_COLS; ++x) fill(16+x*32,16,1,417,3);
     for (int y = 0; y <= LEVEL_ROWS; ++y) fill(16,16+y*16,481,1,3);
-    if (!browsing && !modal && !wait_for_release && hit(cursor,16,16,480,416) && (left_down || right_down)) {
+    if (!modal && !wait_for_release && hit(cursor,16,16,480,416) && (left_down || right_down)) {
         int col = (cursor.x - 16) / 32, row = (cursor.y - 16) / 16;
         int placed = right_down ? -1 : brush;
         if (draft.cells[row * LEVEL_COLS + col] != placed) dirty = 1;
@@ -734,32 +866,29 @@ static void draw_editor(void)
         int type = i == 13 ? -1 : brush_variants[i];
         if (brush_index == i) { fill(x-3,y-3,38,22,0); fill(x-2,y-2,36,20,255); }
         if (i == 13) text(x,y,"X",0); else block_sprite(x,y,type);
-        if (!browsing && !modal && pressed && hit(cursor,x-4,y-4,44,24)) {
+        if (!modal && pressed && hit(cursor,x-4,y-4,44,24)) {
             if (brush_index==i && i<13) brush_variants[i]=next_variant(i);
             brush_index=i; brush=i==13 ? -1 : brush_variants[i]; name_focus=0;
         }
     }
-    const char *labels[] = {"NEW", "LOAD", "SAVE", "TEST", "MAIN MENU"};
-    for (int i = 0; i < 5; ++i) {
-        int y = 256 + i*32;
-        int hover = !browsing && !modal && hit(cursor,504,y,128,24);
+    const char *labels[] = {"SAVE", "TEST", "STAGES"};
+    for (int i = 0; i < 3; ++i) {
+        int y = 320 + i*32;
+        int hover = !modal && hit(cursor,504,y,128,24);
         centered(568,y,labels[i],hover);
         if (pressed && hover) {
             name_focus = 0;
-            if (i == 0) request_action(ACTION_NEW);
-            if (i == 1) request_action(ACTION_LOAD);
-            if (i == 2) save_level();
-            if (i == 3) start_trial();
-            if (i == 4) request_action(ACTION_LEAVE);
+            if (i == 0) save_level();
+            if (i == 1) start_trial();
+            if (i == 2) request_leave();
         }
     }
-    if (!browsing && !modal && pressed && hit(cursor,16,440,480,18)) { name_focus=replace_name=1; }
+    if (!modal && pressed && hit(cursor,16,440,480,18)) { name_focus=replace_name=1; }
     char label[64];
     sprintf_s(label,sizeof(label),"NAME: %s%s",level_name,name_focus ? "_" : "");
     text(16,440,label,name_focus);
-    text(16,460,"LEFT: DRAW  RIGHT: ERASE  F5: TEST  ESC: MAIN MENU",0);
+    text(16,460,"LEFT: DRAW  RIGHT: ERASE  F5: TEST  ESC: STAGES",0);
     if (strncmp(notice,"FAIL:",5) && strcmp(notice,"SAVED")) centered(568,432,notice,0);
-    if (browsing) draw_browser(cursor,pressed && !modal);
     int old_modal=modal;
     show_notice();
     if (modal) draw_modal(cursor,pressed && old_modal==modal);
@@ -927,7 +1056,7 @@ static void __cdecl draw_trial(void)
     if (trial) {
         fill(510,424,130,56,255);
         centered(574,432,"ESC: MENU",0);
-        centered(574,456,"TEST",2);
+        centered(574,456,listing ? "PLAY" : "TEST",2);
     }
 }
 
@@ -1006,7 +1135,7 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LP
     if (message==WM_RBUTTONUP && right_return) { right_return=0; return 0; }
     if (message==WM_RBUTTONDOWN) {
         if (modal) { right_return=1; dismiss_modal(); return 0; }
-        if (editing && browsing) { right_return=1; close_browser((size_t)-1); return 0; }
+        if (editing && listing) { right_return=1; sound(13,0); leave_editor(); return 0; }
         if (!editing && !trial && close_original_menu()) { right_return=1; return 0; }
     }
     if (modal) {
@@ -1034,10 +1163,10 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LP
         if (message == WM_MOUSEMOVE) return 0;
         if (message == WM_KEYDOWN) {
             if (wparam == VK_ESCAPE) {
-                if (browsing) close_browser((size_t)-1);
-                else request_action(ACTION_LEAVE);
+                if (listing) { sound(13,0); leave_editor(); }
+                else request_leave();
             }
-            else if (wparam == VK_F5 && !browsing) start_trial();
+            else if (wparam == VK_F5 && !listing) start_trial();
             else if (wparam == VK_RETURN) name_focus=0;
             return 0;
         }

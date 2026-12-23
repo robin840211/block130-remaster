@@ -47,31 +47,43 @@ def exercise(process, hwnd, folder):
         for char in text:
             checked(post(hwnd, 0x102, ord(char), 0))
 
-    def enter_editor():
+    def open_stages():
         click(320, 304)
         state(0x200)
         time.sleep(.3)
+
+    def new_stage():
+        click(472, 404, .4)
 
     def leave_with(button_y):
         key()
         time.sleep(.9)
         click(320, button_y, .6)
 
-    enter_editor()
+    open_stages()
+    stages = grab('stages-empty')
+    new_stage()
     clean = grab('editor-clean')
+    assert not same(clean, stages)
 
-    # An unmodified editor still asks before leaving.
+    # Nothing to lose: ESC goes back to the stage page, and again to the title, without a question.
     key()
-    time.sleep(.9)
-    leave_prompt = grab('leave-prompt')
-    assert not same(leave_prompt, clean, LEAVE_BOX), 'Missing leave confirmation'
-    state(0x200)
-    click(320, 296, .9)
-    assert same(grab('after-cancel'), clean), 'CANCEL did not return to the untouched editor'
-    leave_with(232)  # YES
+    time.sleep(.5)
+    assert same(grab('clean-leave'), stages), 'An untouched editor did not return to the stage page'
+    key()
     state(0x40)
-    enter_editor()
+    open_stages()
+    new_stage()
     assert same(grab('reentered-clean'), clean)
+
+    # A new stage that ends up empty has nothing to lose either.
+    click(32, 24)
+    mouse.click(32, 24, right=True)
+    time.sleep(.3)
+    key()
+    time.sleep(.5)
+    assert same(grab('emptied-leave'), stages), 'An emptied new stage asked before leaving'
+    new_stage()
 
     # Edited and unsaved: SAVE / DISCARD / CANCEL.
     click(588, 76)  # another brick
@@ -82,61 +94,42 @@ def exercise(process, hwnd, folder):
     key()
     time.sleep(.9)
     unsaved_prompt = grab('unsaved-prompt')
-    assert not same(unsaved_prompt, edited, UNSAVED_BOX) and not same(unsaved_prompt, leave_prompt, UNSAVED_BOX)
-    state(0x200)
+    assert not same(unsaved_prompt, edited, UNSAVED_BOX)
     click(320, 328, .9)  # CANCEL
     assert same(grab('unsaved-cancel'), edited), 'CANCEL lost the edit'
     leave_with(296)  # DISCARD
-    state(0x40)
+    assert same(grab('after-discard'), stages), 'DISCARD did not return to the stage page'
     assert not list(custom.glob('*.txt')), 'DISCARD wrote a file'
-    enter_editor()
-    assert same(grab('after-discard'), clean), 'Editor state survived leaving'
+    key()
+    state(0x40)
+    open_stages()
+    new_stage()
+    assert same(grab('after-main-menu'), clean), 'Editor state survived leaving to the main menu'
 
-    # SAVE writes the stage and then leaves with a clean editor next time.
+    # SAVE writes the stage and returns to the stage page with it selected.
     click(588, 48)
     click(32, 24)
     type_name('kept')
     leave_with(264)  # SAVE
-    state(0x40)
     assert (custom / 'kept.txt').is_file(), 'SAVE did not write the stage'
-    enter_editor()
-    assert same(grab('after-save'), clean), 'Editor state survived a saved leave'
+    listed = grab('after-save')
+    assert not same(listed, stages)
 
-    # NEW and LOAD ask first only when the stage changed since its last save or load.
-    click(568, 264, .9)
-    assert same(grab('new-clean'), clean), 'NEW on an unchanged stage opened a prompt'
-    click(568, 296, .9)  # LOAD lists the stages at once
-    assert not same(grab('load-clean'), clean)
-    click(360, 392, .9)  # CANCEL
-    assert same(grab('browser-closed'), clean)
-    click(32, 24)
-    edited = grab('edited-for-new')
-    click(568, 264, .9)
-    new_prompt = grab('new-prompt')
-    assert not same(new_prompt, edited, UNSAVED_BOX)
-    click(320, 328, .9)  # CANCEL
-    assert same(grab('new-cancel'), edited), 'CANCEL lost the edit'
-    click(568, 264, .9)
-    click(320, 296, .9)  # DISCARD
-    assert same(grab('new-discard'), clean), 'NEW did not clear after DISCARD'
-    click(32, 24)
-    edited = grab('edited-for-load')
-    click(568, 296, .9)
-    load_prompt = grab('load-prompt')
-    assert not same(load_prompt, new_prompt, UNSAVED_BOX) and not same(load_prompt, edited, UNSAVED_BOX)
-    click(320, 328, .9)  # CANCEL
-    assert same(grab('load-cancel'), edited), 'CANCEL lost the edit before LOAD'
-    click(568, 296, .9)
-    click(320, 296, 1.2)  # DISCARD, then the list opens
-    listing = grab('load-listing')
-    assert not same(listing, edited)
-    click(100, 104, 1.2)  # kept.txt
+    # A loaded stage is clean until it changes; emptying a loaded stage still asks.
+    click(472, 348, .4)  # EDIT
     loaded = grab('loaded')
     assert not same(loaded, clean)
     key()
+    time.sleep(.5)
+    assert same(grab('leave-after-load'), listed), 'Loading left the stage marked as changed'
+    click(472, 348, .4)  # EDIT
+    mouse.click(32, 24, right=True)
+    time.sleep(.3)
+    emptied = grab('loaded-emptied')
+    key()
     time.sleep(.9)
-    assert same(grab('leave-after-load'), leave_prompt, LEAVE_BOX), 'Loading left the stage marked as changed'
-    click(320, 296, .9)  # CANCEL
+    assert not same(grab('loaded-emptied-prompt'), emptied, UNSAVED_BOX), 'Emptying a saved stage left without asking'
+    click(320, 328, .9)  # CANCEL
 
     # SAVE that fails keeps the editor and the work.
     click(32, 24)
@@ -145,16 +138,16 @@ def exercise(process, hwnd, folder):
     failing = grab('failing')
     leave_with(264)  # SAVE with an invalid name
     time.sleep(.6)
-    state(0x200)
     error = grab('save-error')
     assert not same(error, failing)
     click(320, 296, .9)  # OK
     assert same(grab('after-error'), failing, (0, 0, 640, 436)), 'Failed SAVE changed the editor'
     leave_with(296)  # DISCARD
+    key()
     state(0x40)
     assert sorted(p.name for p in custom.glob('*.txt')) == ['kept.txt']
-    return {'leave_prompt': True, 'unsaved_prompt': True, 'state_reset': True,
-            'save_then_leave': True, 'failed_save_stays': True}
+    return {'clean_leave_is_direct': True, 'empty_new_stage_is_direct': True, 'unsaved_prompt': True,
+            'state_reset': True, 'save_then_leave': True, 'failed_save_stays': True}
 
 
 if __name__ == '__main__':

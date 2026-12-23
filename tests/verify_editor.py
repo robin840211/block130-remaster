@@ -113,8 +113,10 @@ def exercise(process, hwnd, folder):
         assert struct.unpack_from('<i', blocks, 8)[0] == 15
         assert u32(process, 0x41D478) == 9
 
-    click(320, 304)  # LEVEL EDITOR on the title screen
+    click(320, 304)  # LEVEL EDITOR on the title screen opens the stage page
     state(0x200)
+    capture_empty = capture('stages-empty')
+    click(472, 404)  # NEW
     clean_capture = capture('editor-clean')
 
     click(568, 352)  # TEST an empty level
@@ -145,41 +147,65 @@ def exercise(process, hwnd, folder):
     assert saved.read_text(encoding='utf-8') == expected
     result['all_types_save_and_erase'] = True
 
-    click(568, 264)  # NEW
+    click(568, 392)  # STAGES: nothing unsaved, so no question
+    stages_capture = capture('stages-list')
+    assert image_region(stages_capture, (352, 64, 592, 272)) != image_region(
+        capture_empty, (352, 64, 592, 272)), 'The saved stage has no preview'
+    click(472, 404)  # NEW
+    # A new stage with nothing on it leaves without a question, even after drawing and erasing.
     click(532, 48)
     click(480, 424)
-    name('probe')
-    click(568, 296)  # LOAD
-    capture('load-prompt')
+    mouse.click(480, 424, right=True)
+    time.sleep(0.5)
+    key(0x1B)
+    assert image_region(capture('empty-leave'), (0, 0, 640, 60)) == image_region(stages_capture, (0, 0, 640, 60))
+    click(472, 404)  # NEW
+    click(532, 48)
+    click(480, 424)
+    key(0x1B)
+    time.sleep(0.9)
+    capture('leave-prompt')
     click(320, 296)  # DISCARD the unsaved stage
-    capture('browser')
-    click(100, 104)
+    time.sleep(0.5)
+    assert sorted(path.name for path in custom.glob('*.txt')) == ['probe.txt']
+    click(100, 80)  # probe
+    click(472, 348)  # EDIT
     loaded_capture = capture('editor-loaded')
     check_footer(loaded_capture)
     click(568, 328)
     dismiss_notice('post-load-saved-popup')
     assert saved.read_text(encoding='utf-8') == expected
-    # A stage file that cannot be read loads as an empty stage without a complaint.
+    # A stage file that cannot be read shows an empty preview without a complaint,
+    # refuses PLAY, and opens in the editor as an empty stage after saying so.
     (custom / 'bad.txt').write_text('BLOCK130 LEVEL 1\n0\n', encoding='utf-8')
     time.sleep(0.5)
-    click(568, 296)
-    time.sleep(1)
-    click(100, 104)  # bad.txt sorts first
-    time.sleep(1)
+    click(568, 392)  # STAGES
+    click(100, 80)  # bad.txt sorts first
+    mouse.move(0, 0)
+    bad_selected = capture('bad-selected')
+    assert image_region(bad_selected, (352, 64, 592, 272)) == image_region(capture_empty, (352, 64, 592, 272))
+    click(472, 320)  # PLAY
+    time.sleep(0.9)
+    assert image_region(capture('bad-play-error'), (112, 152, 528, 328)) != image_region(
+        bad_selected, (112, 152, 528, 328)), 'PLAY on a bad file showed no error'
+    click(320, 296)
+    time.sleep(0.9)
+    state(0x200)
+    click(472, 348)  # EDIT
+    time.sleep(0.9)
+    capture('bad-edit-error')
+    click(320, 296)
+    time.sleep(0.9)
     mouse.move(0, 0)
     bad_capture = capture('invalid-load-empty')
     box = (16, 16, 498, 290)
     assert image_region(bad_capture, box) == image_region(clean_capture, box), 'Invalid load did not give an empty stage'
-    # The empty stage does not count as edited: leaving asks the short question only.
+    # The empty stage does not count as edited: leaving asks nothing.
     key(0x1B)
     time.sleep(0.9)
-    click(320, 296)  # CANCEL of the plain leave prompt
-    time.sleep(0.9)
-    state(0x200)
-    click(568, 296)
-    time.sleep(1)
-    click(100, 128)  # probe.txt
-    time.sleep(1)
+    click(100, 104)  # probe.txt
+    click(472, 348)  # EDIT
+    time.sleep(0.5)
     capture('probe-reloaded')
     # Invalid Windows device names fail without replacing the current file.
     name('CON')
@@ -290,9 +316,63 @@ def exercise(process, hwnd, folder):
     click(320, 312)  # BACK TO EDITOR
     state(0x200)
     result['ready_pause_keeps_animation'] = True
-    key(0x1B, repeats=3)
+    key(0x1B)  # back to the stage page, with probe selected
     time.sleep(0.9)
-    click(320, 232)  # YES on the leave prompt
+    capture('stages-return')
+    click(472, 320)  # PLAY
+    state(2)
+    wait_state(1, 12)
+    check_trial_objects()
+    key(0x1B)
+    capture('play-pause')
+    click(320, 312)  # BACK TO STAGES
+    state(0x200)
+    assert snapshot() == before
+    assert image_region(capture('stages-after-play'), (0, 0, 640, 60)) == image_region(stages_capture, (0, 0, 640, 60))
+    result['play_from_stage_page'] = True
+
+    click(100, 80)  # bad.txt
+    click(472, 376)  # DELETE
+    time.sleep(0.9)
+    capture('delete-prompt')
+    click(320, 296)  # CANCEL
+    time.sleep(0.9)
+    assert (custom / 'bad.txt').exists()
+    click(472, 376)
+    time.sleep(0.9)
+    click(320, 232)  # YES
+    time.sleep(0.5)
+    assert sorted(path.name for path in custom.glob('*.txt')) == ['probe.txt']
+    result['delete_asks_first'] = True
+
+    click(248, 40)  # BUILT-IN with nothing cleared
+    time.sleep(0.9)
+    locked = capture('builtin-locked')
+    click(320, 296)
+    time.sleep(0.9)
+    assert image_region(locked, (112, 152, 528, 328)) != image_region(capture('builtin-dismissed'), (112, 152, 528, 328))
+    put(process, 0x41D488 + 2 * 0x140, struct.pack('<i', 12345))  # a record for stage 3 only
+    click(248, 40)
+    click(100, 80)
+    mouse.move(0, 0)
+    one = capture('builtin-one-cleared')
+    click(100, 104)  # no second row
+    mouse.move(0, 0)
+    assert image_region(capture('builtin-one-row'), (32, 64, 320, 340)) == image_region(one, (32, 64, 320, 340))
+    click(472, 348)  # USE AS TEMPLATE
+    name('copy3')
+    click(568, 320)
+    dismiss_notice('template-saved-popup')
+    stage3 = json.loads((ROOT / 'analysis' / 'generated' / 'stages.json').read_text(encoding='utf-8'))['stages'][2]['cells']
+    flat = [value for row in stage3 for value in row] if isinstance(stage3[0], list) else stage3
+    assert (custom / 'copy3.txt').read_text(encoding='utf-8') == 'BLOCK130 LEVEL 1\n' + ''.join(
+        ' '.join(map(str, flat[row * 15:(row + 1) * 15])) + '\n' for row in range(26))
+    put(process, 0x41D488 + 2 * 0x140, struct.pack('<i', 5999999))
+    result['builtin_limited_and_template_copy'] = True
+    key(0x1B)
+    time.sleep(0.9)
+    key(0x1B)
+    time.sleep(0.9)
     state(0x40)
     result['editor_esc_returns_title'] = True
     return result

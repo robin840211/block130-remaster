@@ -31,6 +31,7 @@ def exercise(process, hwnd, folder):
     capture_surface(process, folder / 'title-remaster.png')
     click(320, 304)
     state(0x200)
+    click(472, 404, .4)  # NEW on the stage page
     click(588, 48)
     grid = [-1] * 390
     column = 0
@@ -67,9 +68,9 @@ def exercise(process, hwnd, folder):
         ' '.join(map(str, grid[row * 15:(row + 1) * 15])) + '\n' for row in range(26))
     assert saved.read_text(encoding='utf-8') == expected
     click(320, 296, .8)
-    click(568, 264)
-    click(568, 296, .8)
-    click(100, 104, .8)
+    click(568, 392, .8)  # STAGES
+    click(100, 80, .4)
+    click(472, 348, .8)  # EDIT
     key(0x74)
     state(2)
     blocks = read(process, 0x4290d8, 390 * 0x490)
@@ -84,7 +85,7 @@ def exercise(process, hwnd, folder):
     state(0x200)
     key(0x1b)
     time.sleep(.9)
-    click(320, 232, .6)  # YES on the leave prompt
+    key(0x1b)  # stage page, then the title
     state(0x40)
     time.sleep(.2)
     return {'all_damage_cycles': True, 'held_click_single_step': True,

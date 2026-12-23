@@ -35,6 +35,7 @@ def exercise(process, hwnd, folder):
     assert read(process,0x41b2c8,4)==read(process,0x41b3e4,4)==b'1.30'
     capture_surface(process,folder/'title-remaster.png')
     mouse.click(320,304);time.sleep(.2);state(0x200)
+    mouse.click(472,404);time.sleep(.4)  # NEW on the stage page
     mouse.click(532,48);mouse.click(32,24)
     saved=snapshot()
     key(0x74);state(2);state(1)
@@ -55,7 +56,8 @@ def exercise(process, hwnd, folder):
     checked(post(hwnd,0x202,0,(312<<16)|320))
     after=sounds();assert after[14]==before[14]+1 and after[13]==before[13]
     assert snapshot()==saved
-    key();time.sleep(.9);mouse.click(320,296);state(0x40);time.sleep(.3)  # DISCARD: the stage has unsaved edits
+    key();time.sleep(.9);mouse.click(320,296);time.sleep(.6)  # DISCARD: the stage has unsaved edits
+    key();state(0x40);time.sleep(.3)
     return {'retry_seconds':retry_delay,'back_seconds':back_delay,'change_sound_only':True,'persistent_restored':True,'version':'1.30 remaster'}
 
 if __name__=='__main__':

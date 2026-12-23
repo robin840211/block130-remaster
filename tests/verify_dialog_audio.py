@@ -214,6 +214,7 @@ def exercise(process, hwnd, folder):
 
     click(320, 304)
     state(0x200)
+    click(472, 404)  # NEW on the stage page
     mouse.move(0, 0)
     time.sleep(0.1)
     editor_base = surface_image(process)
@@ -232,9 +233,6 @@ def exercise(process, hwnd, folder):
     animation('saved-open', lambda: fast_click(568, 320), notice_box, saved_base)
     assert (folder / 'custom/dialogprobe.txt').is_file()
     animation('saved-close', lambda: fast_click(320, 288), notice_box, saved_base, False)
-    browser_box = (32, 56, 480, 424)
-    animation('browser-open', lambda: fast_click(568, 288), browser_box, saved_base)
-    animation('browser-close', lambda: fast_click(344, 392), browser_box, saved_base, False)
 
     key(0x74)
     state(2)
@@ -268,7 +266,7 @@ def exercise(process, hwnd, folder):
     state(0x200)
     key()
     time.sleep(0.9)
-    click(320, 232, 0.9)  # YES on the leave prompt
+    key()  # stage page, then the title
     state(0x40)
     time.sleep(0.3)
     result['trial_retry_back_and_cursor'] = True
