@@ -19,6 +19,8 @@ The original program still runs the game; the fixes and new features come from D
 - **Level editor** on the title screen. Stages are saved as `.txt` files in `custom` and can be shared.
 - **Resume for TIME TRIAL.** An unfinished run is remembered; the next time you can continue from the stage you reached with the clock where you left it, or restart.
 - **Pause menu on ESC.** In the original, ESC quits the program.
+- **Pauses when the window loses focus.** Time lost to that, or to dragging the window, is not added to your record.
+- **Alt+Enter** switches to borderless full screen and back.
 - **EXIT GAME** on the title screen, with a confirmation.
 - **ESC or right-click goes back** in menus, and name entry has a MAIN MENU item.
 - **BGM and SE switches**, and volume adjustment from every pause menu.
@@ -40,7 +42,7 @@ Your own copy of the original `block130.exe`. The patcher accepts only this file
 | Size | 311,296 bytes |
 | SHA-256 | `1337d1dbb6ddace64d9b68193ce12f7f1f3b43140baf58b46804f145fbafd8ea` |
 
-The game was distributed as the freeware archive `block130.lzh` (November 2000). The author's site (kusoge.net, earlier under interq.or.jp) is no longer online and this project cannot provide the file; look for the site's BLOCK download page in a web archive and extract the archive (7-Zip opens `.lzh`).
+The game was distributed as the freeware archive `block130.lzh` (November 2000). The author's site (kusoge.net, earlier under interq.or.jp) is no longer online and this project cannot provide the file; look for the site's BLOCK download page in a web archive and extract the archive (7-Zip opens `.lzh`). The same archive is also listed in the Vector software library, a Japanese freeware site: [BLOCK on Vector](https://www.vector.co.jp/soft/win95/game/se148055.html).
 
 ### Steps
 
@@ -76,6 +78,7 @@ The file names are fixed: `ball`, `bgm`, `big`, `block`, `block2`, `change`, `cl
 | Hold the left mouse button | Lower the paddle; release to spring it up |
 | ESC | Pause during play; go back in menus |
 | Ctrl+Tab | Release the mouse from the window |
+| Alt+Enter | Switch between window and full screen |
 
 TIME TRIAL MODE plays all 50 stages against the clock. Finishing it unlocks FREE MODE, where any stage can be chosen. In the level editor, the left button draws, the right button erases, and F5 tries the stage.
 

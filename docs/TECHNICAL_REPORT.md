@@ -112,7 +112,7 @@ The EXE receives three on-disk changes:
 
 The third patch follows a reproduced initialization fault: in windowed mode, `WM_ACTIVATEAPP` can enter surface restoration early. The original checked the DirectDraw object while the sprite surface was still unallocated, causing a null-pointer access at `0x4025a6`. Checking the later-created sprite surface closes that initialization gap.
 
-`B130R.dll` services the original DirectDraw operations through cnc-ddraw. The supplied configuration uses OpenGL presentation (falling back to GDI when OpenGL is unavailable), a 960×720 window, nearest-neighbor scaling, and approximately 60 Hz Flip emulation. Internal coordinates remain 640×480; the display layer scales presentation while the original collision coordinates remain usable.
+`B130R.dll` services the original DirectDraw operations through cnc-ddraw. The supplied configuration uses OpenGL presentation (falling back to GDI when OpenGL is unavailable), a 960×720 window, smooth scaling (cnc-ddraw's built-in Catmull-Rom filter, used because `shader=` is empty), and approximately 60 Hz Flip emulation. Internal coordinates remain 640×480; the display layer scales presentation while the original collision coordinates remain usable.
 
 Atlas upload now reads DIB pixels directly, locks the surface, copies indexed pixels using its pitch, unlocks it, and sets the color key. This preserves meaningful source indices in the compatibility surface.
 
