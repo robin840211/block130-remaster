@@ -206,7 +206,8 @@ static void request_close(void)
 }
 
 /* The original RESET YOUR DATA window stays open after YES and resets again on every frame the
-   button is held. This runs it and closes it once it has reset. */
+   button is held. This runs it and closes it once it has reset, and lets the reset take the
+   saved TIME TRIAL run with it. */
 void __cdecl options_reset_dialog(void)
 {
     int *last_place = (int *)(0x004b8ef4 + 49 * 4), kept = *last_place;
@@ -214,6 +215,7 @@ void __cdecl options_reset_dialog(void)
     ((void (__cdecl *)(void))0x00407b60)();
     if (*last_place == -1) { *last_place = kept; return; }
     GI(0x004b8de0) = 4; GI(0x004290d0) = 0;
+    run_forget();
     working.debris = opened.debris = GI(0x004b8fd8) != 0; /* reset turns the effect back on */
 }
 

@@ -19,6 +19,7 @@ void ui_sound(unsigned int slot, int loop);
 void ui_begin_panel(PanelAnimation *animation);
 int ui_panel(PanelAnimation *animation, int x, int y, int width, int height);
 
+void run_forget(void);
 int input_limit_moves(void);
 void input_set_limit_moves(int enabled);
 

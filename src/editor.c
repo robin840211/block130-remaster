@@ -555,6 +555,8 @@ static int run_read(RunSave *value)
            value->total_ms>=0 && value->stage_ms>=0 && value->name[7]==0;
 }
 
+void run_forget(void) { RunSave none={0}; run_write(&none); }
+
 /* A cleared stage is saved as the next one, which is where the run would go on. */
 static void run_save(void)
 {
@@ -1177,11 +1179,45 @@ static void leave_ranking(void)
     reset_input();
 }
 
+static void __cdecl start_stage(void);
+
+/* Characters typed on the name entry page, waiting for the next frame. */
+static char typed[16];
+static int typed_count;
+
+/* The keyboard does what the on-screen keys do, with the same limits: printable ASCII, 7 characters,
+   the same sounds, and Enter for the last item, which starts the game. */
+static void type_name(void)
+{
+    char *name=(char *)0x00428f68;
+    int *length=(int *)0x0041d480;
+    for (int i=0;i<typed_count && GI(0x00421308)==0x80;++i) {
+        char key=typed[i];
+        if (key=='\r') {
+            ((GameStop)0x0040df10)(17); ((GameStop)0x0040df10)(14); sound(14,0);
+            GI(0x00425268)=0;
+            for (int stage=0;stage<50;++stage) GI(0x004b8ef4+stage*4)=10;
+            GI(0x0041d47c)=0; GI(0x0049d298)=10;
+            start_stage();
+            GI(0x00421308)=2; GI(0x004290d0)=0;
+        } else if (key=='\b') {
+            if (*length>0) { name[--*length]=0; GI(0x004baf20)=1; sound(12,0); }
+            else sound(10,0);
+        } else if (*length<7) {
+            name[*length]=key; name[++*length]=0; GI(0x004baf20)=1; sound(12,0);
+        } else sound(10,0);
+    }
+    typed_count=0;
+}
+
 static void __cdecl draw_name_entry(void)
 {
     static int previous_down;
     int down=GI(0x004290d0)!=0, pressed=down && !previous_down;
     previous_down=down;
+    /* The page counts the name's length on its first frame, so typing starts on the next one. */
+    if (GI(0x004baf20)!=0) type_name(); else typed_count=0;
+    if (GI(0x00421308)!=0x80) return;
     ((GameVoid)0x0040b3f0)();
     if (GI(0x00421308)!=0x80) return;
     POINT cursor={-1,-1};
@@ -1277,6 +1313,13 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LP
             }
             return 0;
         }
+    }
+    if (message==WM_CHAR && GI(0x00421308)==0x80 && !editing && !trial && !modal && top_dialog()<0) {
+        int character=(int)wparam;
+        if ((character=='\r' || character=='\b' || (character>=0x20 && character<0x7f)) &&
+            typed_count<(int)sizeof(typed))
+            typed[typed_count++]=(char)character;
+        return 0;
     }
     if (message==WM_KEYDOWN && wparam==VK_ESCAPE) {
         if (close_original_menu()) return 0;

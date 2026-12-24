@@ -168,6 +168,8 @@ def restarted(process, hwnd, folder):
     # RESET YOUR DATA: YES resets and closes the question; OPTIONS stays.
     record = 0x41D488 + 2 * 0x140
     put(process, record, struct.pack('<i', 12345))
+    run_file = folder / 'block130-run.sav'
+    run_file.write_bytes(b'B130RUN\0' + b'\x01' * 64)
     mouse.click(*OTHER)
     time.sleep(0.4)
     mouse.click(*row(1))
@@ -177,6 +179,7 @@ def restarted(process, hwnd, folder):
     mouse.click(*yes)
     time.sleep(1.5)
     assert u32(process, record) == 5999999, 'YES did not reset the records'
+    assert run_file.read_bytes()[:8] != b'B130RUN\0', 'The saved run survived the reset'
     assert u32(process, 0x4b8de0) == 1, 'The reset question stayed open after YES'
     assert u32(process, 0x4b8d38) == 2
     mouse.click(*CLOSE)
