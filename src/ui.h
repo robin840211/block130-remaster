@@ -26,6 +26,7 @@ void input_set_limit_moves(int enabled);
 void options_startup(const char *directory);
 void __cdecl options_draw(void);
 void options_back(void);
+void __cdecl options_reset_dialog(void);
 
 /* compat.c */
 int audio_pack(void);

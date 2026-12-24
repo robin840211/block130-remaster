@@ -205,6 +205,18 @@ static void request_close(void)
     else start_close();
 }
 
+/* The original RESET YOUR DATA window stays open after YES and resets again on every frame the
+   button is held. This runs it and closes it once it has reset. */
+void __cdecl options_reset_dialog(void)
+{
+    int *last_place = (int *)(0x004b8ef4 + 49 * 4), kept = *last_place;
+    *last_place = -1; /* a reset writes 10 here */
+    ((void (__cdecl *)(void))0x00407b60)();
+    if (*last_place == -1) { *last_place = kept; return; }
+    GI(0x004b8de0) = 4; GI(0x004290d0) = 0;
+    working.debris = opened.debris = GI(0x004b8fd8) != 0; /* reset turns the effect back on */
+}
+
 /* ESC or the right button. */
 void options_back(void)
 {
@@ -235,8 +247,11 @@ static void draw_prompt(POINT cursor, int pressed)
             if (!pressed || !hover) continue;
             if (i == 0) save();
             if (i == 1) { working = opened; defaults_pending = 0; apply(&working); }
-            close_after_prompt = i != 2;
-            prompt_panel.phase = 2; ui_sound(13, 0);
+            prompt_panel.phase = 2;
+            /* SAVE and DISCARD leave OPTIONS: both layers close together, unless the restart
+               notice still has to be shown first. */
+            if (i != 2 && !restart_after_prompt) start_close();
+            else { close_after_prompt = i != 2; ui_sound(13, 0); }
             return;
         }
     } else {
@@ -296,7 +311,7 @@ static void draw_items(POINT cursor, int down, int pressed, int interactive)
         ui_centered(ITEMS_CENTER, y, labels[i], hover);
         if (!pressed || !hover) continue;
         int live = 1;
-        ui_sound(12, 0);
+        if (category != 1 || i != 4) ui_sound(12, 0); /* TEST plays only its own sound */
         if (category == 0) {
             if (i == 0) working.fullscreen = !working.fullscreen;
             if (i == 1) next_width();
@@ -341,7 +356,12 @@ void __cdecl options_draw(void)
     if (tabs_panel.phase != 3) ready &= ui_panel(&tabs_panel, TABS_X, PANEL_Y, TABS_WIDTH, PANEL_HEIGHT);
     if (items_panel.phase != 3) ready &= ui_panel(&items_panel, ITEMS_X, PANEL_Y, ITEMS_WIDTH, PANEL_HEIGHT);
     if (closing) {
-        if (tabs_panel.phase == 3 && items_panel.phase == 3) {
+        if (prompt) {
+            if (prompt == PROMPT_UNSAVED) ui_panel(&prompt_panel, 176, 136, 288, 224);
+            else ui_panel(&prompt_panel, 112, 152, 416, 176);
+            if (prompt_panel.phase == 3) prompt = PROMPT_NONE;
+        }
+        if (!prompt && tabs_panel.phase == 3 && items_panel.phase == 3) {
             ((void (__cdecl *)(int))0x0040b220)(0);
             active = 0;
         }

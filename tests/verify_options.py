@@ -5,9 +5,10 @@ import ctypes
 from ctypes import wintypes
 import json
 from pathlib import Path
+import struct
 import time
 
-from isolated_input import Mouse
+from isolated_input import Mouse, put
 from verify_isolated import ROOT, capture_surface, checked, post, run, u32
 from verify_sound_packs import prepare
 
@@ -163,10 +164,25 @@ def restarted(process, hwnd, folder):
     mouse.move(620, 460)
     time.sleep(0.2)
     capture_surface(process, folder / 'display-restarted.png')
+
+    # RESET YOUR DATA: YES resets and closes the question; OPTIONS stays.
+    record = 0x41D488 + 2 * 0x140
+    put(process, record, struct.pack('<i', 12345))
+    mouse.click(*OTHER)
+    time.sleep(0.4)
+    mouse.click(*row(1))
+    time.sleep(1.2)
+    assert u32(process, 0x4b8de0) == 2
+    yes = (u32(process, 0x4b8dd0) * 8 + u32(process, 0x4b8dd8) * 4, (u32(process, 0x4b8dd4) + 6) * 16 + 8)
+    mouse.click(*yes)
+    time.sleep(1.5)
+    assert u32(process, record) == 5999999, 'YES did not reset the records'
+    assert u32(process, 0x4b8de0) == 1, 'The reset question stayed open after YES'
+    assert u32(process, 0x4b8d38) == 2
     mouse.click(*CLOSE)
     time.sleep(1.5)
     assert u32(process, 0x4b8d38) == 1
-    return {'scaling_applied_at_start': True}
+    return {'scaling_applied_at_start': True, 'reset_closes_its_question': True}
 
 
 if __name__ == '__main__':

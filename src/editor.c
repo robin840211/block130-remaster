@@ -1192,6 +1192,8 @@ static void __cdecl draw_name_entry(void)
     if (pressed && hover) leave_name_entry();
 }
 
+/* A small shortcut: starting a game under the name BLOCK opens FREE MODE, as if every stage
+   had been cleared, and starts this game in it. It works once, while FREE MODE is still shut. */
 static void __cdecl start_stage(void)
 {
     if (GI(0x0041ce54)==0 && !strcmp((const char *)0x00428f68,"BLOCK")) {

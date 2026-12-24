@@ -421,7 +421,8 @@ static BOOL install_sound_options(void)
            write_branch((BYTE *)0x0040a120, 0xe9, (uintptr_t)draw_volume) &&
            write_branch((BYTE *)0x004099e0, 0xe9, (uintptr_t)draw_pause) &&
            write_branch((BYTE *)0x004085d0, 0xe9, (uintptr_t)draw_freepause) &&
-           write_branch((BYTE *)0x0040a5c0, 0xe9, (uintptr_t)options_draw);
+           write_branch((BYTE *)0x0040a5c0, 0xe9, (uintptr_t)options_draw) &&
+           write_branch((BYTE *)0x00408458, 0xe8, (uintptr_t)options_reset_dialog);
 }
 
 /* Block 1.30 globals and cdecl loader, validated by build_patch.py. */
