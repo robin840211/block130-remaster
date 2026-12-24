@@ -29,8 +29,8 @@ flowchart TD
 | `block130.exe` | Original game machine code, atlas, 50 built-in stages, and Windows entry point, with three fixed on-disk patches. |
 | `B130D.dll` | Project extension layer: atlas upload repair, sound packs and volume controls, menus, editor, trials, and input flow. |
 | `B130R.dll` | Pinned cnc-ddraw v7.1.0.0, implementing the legacy DirectDraw interface and presentation. |
-| `ddraw.ini` | Window size, scaling, presentation backend, and update timing. |
-| `block130-modern.ini` | Sound pack and BGM/SE switches, relative to the EXE directory. |
+| `ddraw.ini` | Window size, scaling, presentation backend, and update timing. Display settings saved in OPTIONS are copied into it at startup. |
+| `block130-modern.ini` | Sound pack, BGM/SE switches, display settings and the mouse move limit, relative to the EXE directory. |
 | `block130.dat`, `block130.sys` | Original records and settings, opened relative to the process current working directory (CWD). |
 | `block130-run.sav` | One unfinished TIME TRIAL run, saved beside the EXE. |
 | `wave/original`, `wave/arcade`, `wave/custom` | Selectable sound folders beside the EXE. CUSTOM holds the player’s own WAV files. |
@@ -39,7 +39,7 @@ flowchart TD
 
 A DLL is a compiled machine-code module loaded into the same process as the EXE. It can read the original game's memory and call its functions; the game can also jump into the DLL's new functions. `B130D.dll` carries the new implementation, while `B130R.dll` provides modern display compatibility.
 
-Implementation entry points are [compat.c](../src/compat.c) and [editor.c](../src/editor.c).
+Implementation entry points are [compat.c](../src/compat.c), [editor.c](../src/editor.c) and [options.c](../src/options.c).
 
 ## 2. Building a usable map of the EXE
 
@@ -247,6 +247,7 @@ For easier sharing, a single distribution package is the most direct choice. For
 | `toolchain.local/` | Local Ghidra, JDK and Python libraries for the recovery tools. |
 | [src/compat.c](../src/compat.c) | DirectDraw forwarding, atlas repair, audio, and native-menu integration. |
 | [src/editor.c](../src/editor.c) | Editor, trials, title menu, dialogs, version text, and input flow. |
+| [src/options.c](../src/options.c) | OPTIONS panels, saved settings, and their startup copy into `ddraw.ini`. |
 | [src/level_file.c](../src/level_file.c) | TXT parsing, validation, and writing. |
 | [tools/build_compat.ps1](../tools/build_compat.ps1) | MSVC x86 `/O2 /MT /LD /W4 /WX`; produces `obj/B130D.dll` and a source manifest. |
 | [patcher/install.cpp](../patcher/install.cpp) | Original EXE verification, three byte patches, renderer and audio packaging. |

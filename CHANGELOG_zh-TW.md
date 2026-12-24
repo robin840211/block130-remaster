@@ -4,6 +4,25 @@
 
 每個項目記錄自上一個版本標籤以來的變更。第一個版本則與原版 BLOCK 1.30 比較。
 
+## [v1.2.0](https://github.com/robin840211/block130-remaster/releases/tag/v1.2.0) — 2026-12-24
+
+### 新增
+
+- OPTIONS 的 DISPLAY 可設定全螢幕、視窗大小、縮放方式與繪圖方式。全螢幕與視窗大小立即生效；縮放方式與繪圖方式在下次啟動時生效。
+- OPTIONS 的 OTHER 可開關滑鼠移動訊息限制。
+- DEFAULTS 可恢復預設設定。
+- 排行榜與輸入名稱頁面可用滑鼠右鍵返回。
+
+### 變更
+
+- OPTIONS 分為 DISPLAY、SOUND 與 OTHER。音量、BGM、SE 與音效包直接放在 SOUND 內。
+- OPTIONS 內的修改按 SAVE 後才會保存，有未儲存的修改時關閉會先詢問。暫停選單的 BGM 與 SE 仍是立即保存。
+- DISPLAY BROKEN BLOCKS 改為 BREAK EFFECT 開關。
+- 在遊戲內儲存的顯示設定存於 `block130-modern.ini`，更新後仍會保留。
+- 排行榜頁面的 EXIT 改為 MAIN MENU。
+- 主畫面的選單視窗不再透出後方文字。
+- YES / CANCEL 與錯誤視窗的間距更平均。
+
 ## [v1.1.0](https://github.com/robin840211/block130-remaster/releases/tag/v1.1.0) — 2026-12-24
 
 ### 新增

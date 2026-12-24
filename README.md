@@ -22,8 +22,9 @@ The original program still runs the game; the fixes and new features come from D
 - **Pause menu on ESC.** In the original, ESC quits the program.
 - **Pauses when the window loses focus.** Time lost to that, or to dragging the window, is not added to your record.
 - **Alt+Enter** switches to borderless full screen and back.
+- **Display settings in OPTIONS**: full screen, window size, scaling and renderer, next to sound and other settings. Changes are kept when you press SAVE.
 - **EXIT GAME** on the title screen, with a confirmation.
-- **ESC or right-click goes back** in menus, and name entry has a MAIN MENU item.
+- **ESC or right-click goes back** in menus and on the ranking and name entry pages, which also have a MAIN MENU item.
 - **BGM and SE switches**, and volume adjustment from every pause menu.
 - **Three sound packs** (ORIGINAL, ARCADE and CUSTOM folders) that can be switched in OPTIONS. CUSTOM is for your own sounds.
 
@@ -51,7 +52,7 @@ The game was distributed as the freeware archive `block130.lzh` (November 2000).
 2. Paste the original game folder into **Game folder**, use **Browse**, or drop the folder or `block130.exe` onto the window.
 3. Check **Output folder**. The default is a folder next to the game, named with `-remaster` added. To update, close the game and choose the existing remaster folder.
 4. Optionally place `block_wave.zip` and `block_wave_arcade.zip` beside the patcher to fill **Original** and **Arcade** automatically. You can also browse for a ZIP or paste a WAV folder. Blank fields preserve installed sounds.
-5. Click **Patch** and run `block130.exe` in the output folder. Updates replace the program files, `ddraw.ini` and the sound packs you chose this time, while preserving saves, records and custom levels.
+5. Click **Patch** and run `block130.exe` in the output folder. Updates replace the program files, `ddraw.ini` and the sound packs you chose this time, while preserving saves, records, settings and custom levels.
 
 Open **Licenses** in the patcher for the project and bundled component terms.
 
@@ -68,7 +69,7 @@ The file names are fixed: `ball`, `bgm`, `big`, `block`, `block2`, `change`, `cl
 | Problem | What to do |
 | --- | --- |
 | **Patch** disabled | Your `block130.exe` is a different version or was modified; use an untouched 1.30 |
-| The picture shimmers or shows nothing | In `ddraw.ini`, change `renderer=opengl` to `direct3d9` or `gdi` |
+| The picture shimmers or shows nothing | Change RENDERER under OPTIONS > DISPLAY, save and restart. If you cannot see the menu, add `Renderer=direct3d9` or `Renderer=gdi` under `[Display]` in `block130-modern.ini` |
 
 ## Controls
 

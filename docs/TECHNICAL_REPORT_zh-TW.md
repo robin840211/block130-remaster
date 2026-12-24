@@ -29,8 +29,8 @@ flowchart TD
 | `block130.exe` | 原始遊戲主體，保留機器碼、圖集、原有 50 關資料與 Windows 程式入口；磁碟內容有三處固定修補。 |
 | `B130D.dll` | 本專案自行撰寫的擴充層，包含圖集上傳修正、音效包與音量控制、選單、關卡編輯器、試玩及輸入流程。 |
 | `B130R.dll` | 固定版本 cnc-ddraw v7.1.0.0，承接舊 DirectDraw 介面與畫面呈現。 |
-| `ddraw.ini` | 視窗大小、縮放、顯示後端與更新節奏。 |
-| `block130-modern.ini` | 音效包、BGM／SE 開關。 |
+| `ddraw.ini` | 視窗大小、縮放、顯示後端與更新節奏。在 OPTIONS 儲存的顯示設定會於啟動時寫入。 |
+| `block130-modern.ini` | 音效包、BGM／SE 開關、顯示設定與滑鼠移動訊息限制。 |
 | `block130.dat`、`block130.sys` | 原遊戲使用的紀錄與設定。 |
 | `block130-run.sav` | 執行檔旁的單筆 TIME TRIAL 進度。 |
 | `wave/original`、`wave/arcade`、`wave/custom` | 執行檔旁的三個音效目錄，CUSTOM 存放玩家自備的 WAV。 |
@@ -39,7 +39,7 @@ flowchart TD
 
 DLL 在這裡是已編譯的機器碼模組。它與 EXE 載入同一個行程，所以能讀取原遊戲的記憶體、呼叫原函式，原遊戲也能跳進 DLL 的新函式。新程式的主要承載者是 `B130D.dll`；現代顯示相容性的主要承載者是 `B130R.dll`。兩者的角色不同。
 
-實作入口可見 [compat.c](../src/compat.c) 與 [editor.c](../src/editor.c)。
+實作入口可見 [compat.c](../src/compat.c)、[editor.c](../src/editor.c) 與 [options.c](../src/options.c)。
 
 **二、從 EXE 建立可操作的程式地圖**
 
@@ -249,6 +249,7 @@ TRY AGAIN 立即重建 READY，並把收合中的暫停視窗交回原生 pause 
 | `toolchain.local/` | 恢復工具使用的本機 Ghidra、JDK 與 Python 函式庫。 |
 | [src/compat.c](../src/compat.c) | DirectDraw 轉交、圖集修正、音效與原生選單接入。 |
 | [src/editor.c](../src/editor.c) | 編輯器、試玩、主選單、彈窗、版本文字與輸入流程。 |
+| [src/options.c](../src/options.c) | OPTIONS 面板、設定儲存，以及啟動時寫入 `ddraw.ini`。 |
 | [src/level_file.c](../src/level_file.c) | TXT 解析、驗證與輸出。 |
 | [tools/build_compat.ps1](../tools/build_compat.ps1) | MSVC x86 編譯，`/O2 /MT /LD /W4 /WX`，產生 `obj/B130D.dll` 與來源 manifest。 |
 | [patcher/install.cpp](../patcher/install.cpp) | 核對原 EXE、三處固定修補、渲染器與音效資產包裝。 |

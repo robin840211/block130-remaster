@@ -4,6 +4,25 @@
 
 Each entry covers the changes since the previous version tag. The first release is compared with the original BLOCK 1.30.
 
+## [v1.2.0](https://github.com/robin840211/block130-remaster/releases/tag/v1.2.0) — 2026-12-24
+
+### Added
+
+- Set full screen, window size, scaling and renderer under DISPLAY in OPTIONS. Full screen and window size change at once; scaling and renderer apply the next time the game starts.
+- Turn the mouse move limit on or off under OTHER in OPTIONS.
+- Restore the default settings with DEFAULTS.
+- Go back with the right mouse button on the ranking and name entry pages.
+
+### Changed
+
+- OPTIONS is split into DISPLAY, SOUND and OTHER. Volume, BGM, SE and the sound pack sit directly under SOUND.
+- Changes made in OPTIONS are kept when you press SAVE, and closing with unsaved changes asks first. The pause menus still keep BGM and SE at once.
+- DISPLAY BROKEN BLOCKS is now the BREAK EFFECT switch.
+- Display settings saved in the game are stored in `block130-modern.ini` and survive an update.
+- The ranking page's EXIT is now MAIN MENU.
+- Menu windows on the title screen no longer show the text behind them.
+- The YES / CANCEL and error windows are spaced more evenly.
+
 ## [v1.1.0](https://github.com/robin840211/block130-remaster/releases/tag/v1.1.0) — 2026-12-24
 
 ### Added

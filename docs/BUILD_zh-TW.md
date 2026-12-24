@@ -2,11 +2,11 @@
 
 [English](BUILD.md) | [繁體中文](BUILD_zh-TW.md)
 
-`compat.c`、`editor.c` 與 `level_file.c` 編譯成 32 位元 `B130D.dll`。它將 DirectDraw 建立轉交給固定版本的 cnc-ddraw `B130R.dll`，並以索引 surface 複製取代 Block 1.30 的圖集上傳函式。上傳器讀回實際生效的調色盤，將受保留調色盤項目影響的來源色，轉為最接近的不透明色。來源圖集的深色索引 255 因此映射至黑色索引 0，framebuffer 的索引 255 則維持白色。來源色鍵 71 與未受影響的索引保持原值。
+`compat.c`、`editor.c`、`options.c` 與 `level_file.c` 編譯成 32 位元 `B130D.dll`。它將 DirectDraw 建立轉交給固定版本的 cnc-ddraw `B130R.dll`，並以索引 surface 複製取代 Block 1.30 的圖集上傳函式。上傳器讀回實際生效的調色盤，將受保留調色盤項目影響的來源色，轉為最接近的不透明色。來源圖集的深色索引 255 因此映射至黑色索引 0，framebuffer 的索引 255 則維持白色。來源色鍵 71 與未受影響的索引保持原值。
 
 渲染器在記憶體保存並合成原本 640×480 的索引 surface，再透過 OpenGL（部分 1600×900 螢幕上 GDI 縮放會抖動；OpenGL 無法使用時渲染器會退回 GDI） 以設定的視窗大小呈現。`ddraw.ini` 設定 `game_handles_close=true`，讓視窗關閉鈕與 Alt+F4 進入遊戲自己的關閉流程並儲存紀錄與設定；若未設定，渲染器會直接結束行程而不儲存。另外使用 960×720、nearest-neighbor 縮放、60 Hz Flip 模擬與視窗模式。遊戲沿用原有規則、圖像、音效引擎與存檔格式。
 
-OPTIONS 的 SOUND PACK 列提供 ORIGINAL、ARCADE 與 CUSTOM。點選後立即重新載入音效包並播放開場音效。選擇存於 EXE 同目錄的 `block130-modern.ini`，區段為 `Audio`、鍵名為 `SoundPack`，初始值為 `original`。音效由 EXE 相對路徑 `wave/original`、`wave/arcade` 或 `wave/custom` 載入。缺少音效時沿用原載入器的靜默空 slot 處理。
+OPTIONS 的 SOUND 頁有 SOUND PACK 列，提供 ORIGINAL、ARCADE 與 CUSTOM。點選後立即重新載入音效包並播放開場音效。按 SAVE 後選擇存於 EXE 同目錄的 `block130-modern.ini`，區段為 `Audio`、鍵名為 `SoundPack`，初始值為 `original`。音效由 EXE 相對路徑 `wave/original`、`wave/arcade` 或 `wave/custom` 載入。缺少音效時沿用原載入器的靜默空 slot 處理。
 
 ## 建置
 
@@ -27,7 +27,7 @@ Start-Process .\release\Block130Patcher.exe -ArgumentList '--source original --o
 
 執行時，shim 以原 cdecl 介面將 VA `0x402420` 的載入器轉接至 `upload_bitmap`。原二進位檔固定 image base 為 `0x400000`。複製前檢查資源尺寸與格式、載入器位元組、Lock 結果及目的 pitch。
 
-`0x40a5c0` 的 OPTIONS 函式以 C 實作取代，沿用原對話框動畫、點陣字型、渲染器調整後的游標與子視窗。面板的第 3/5/7/9/12 列分別對應三個原生子視窗、音效包與關閉。CALL `0x408431` 的主畫面 wrapper 保留原 logo 與頁尾，在原有三個選項之外加入 LEVEL EDITOR 和 EXIT GAME。二十個經核對的啟動音效載入 CALL 原本呼叫 stdcall `0x40db50`，現在轉接至音效包路徑轉換器。原載入器仍保留。切換時透過 `0x40ddd0` 釋放二十個 slot，再重新載入，並透過 `0x40e3b0` 還原原有逐 slot 衰減值；ADJUST VOLUME 控制的 primary-buffer 音量保持原值。
+`0x40a5c0` 的 OPTIONS 函式以 `options.c` 的 C 實作取代，沿用原對話框動畫、點陣字型與渲染器調整後的游標。畫面是分類面板（DISPLAY、SOUND、OTHER，以及 SAVE、DEFAULTS、CLOSE）加上設定面板；RESET YOUR DATA 仍開啟原生子視窗。設定先留在工作副本，按 SAVE 才寫入 `block130-modern.ini` 的 `[Display]`、`[Input]` 與 `[Audio]`。全螢幕（cnc-ddraw 的切換訊息）與視窗大小（320×240 的倍數，限制在螢幕工作區內）立即生效；縮放方式與繪圖方式則在下次啟動、載入 `B130R.dll` 之前寫入 `ddraw.ini`。主畫面上 `0x40a970` 的對話框繪製另包一層，先填滿面板範圍，因此該畫面的面板不透明。CALL `0x408431` 的主畫面 wrapper 保留原 logo 與頁尾，在原有三個選項之外加入 LEVEL EDITOR 和 EXIT GAME。二十個經核對的啟動音效載入 CALL 原本呼叫 stdcall `0x40db50`，現在轉接至音效包路徑轉換器。原載入器仍保留。切換時透過 `0x40ddd0` 釋放二十個 slot，再重新載入，並透過 `0x40e3b0` 還原原有逐 slot 衰減值；ADJUST VOLUME 控制的 primary-buffer 音量保持原值。
 
 cnc-ddraw：[v7.1.0.0 原始碼](https://github.com/FunkyFr3sh/cnc-ddraw/tree/v7.1.0.0)、[MIT 授權](https://github.com/FunkyFr3sh/cnc-ddraw/blob/v7.1.0.0/LICENSE)。建置工具下載其發行 DLL，並一併納入授權檔。
 
@@ -83,7 +83,13 @@ TIME TRIAL 將單筆進度存於執行檔旁的 `block130-run.sav`。檔案含�
 
 進入姓名輸入（`0x80`）前若有有效進度，程式會還原主畫面的階段與計時器，顯示 RESUME?。CONTINUE 重新初始化該關，再恢復當關與累計時間。RESTART 進入姓名輸入，CANCEL 返回模式選單。姓名輸入畫面的 `0x40848e` 呼叫會繪製 MAIN MENU，點選或按 ESC 即返回主畫面。`0x40b42a` 與 `0x40baf0` 將 OK 下移一列，讓四個項目等距排列。
 
-每個暫停選單（一般、FREE MODE 關卡選擇、編輯器試玩）都有 ADJUST VOLUME 項目，在其前方開啟 OPTIONS 的音量子視窗（dialog slot 1，透過 `audio_volume_*` 共用）；子視窗關閉前暫停選單項目不回應滑鼠，ESC 或右鍵只關閉子視窗（`top_dialog` 在遊玩中也把 slot 1 視為最上層）。FREE MODE 關卡面板增高一列（高度 28），並修補 `0x40861e` 與 `0x408d76` 兩個列常數，使 CANCEL 下移一列，GOTO THIS STAGE、ADJUST VOLUME 與 CANCEL 等距；原列仍負責實際動作。主畫面包裝器在第 232–360 列繪製五個項目：GAME START、RANKING、LEVEL EDITOR、OPTIONS 與 EXIT GAME，後者開啟與 ESC 相同的確認視窗。
+每個暫停選單（一般、FREE MODE 關卡選擇、編輯器試玩）都有 ADJUST VOLUME 項目，在其前方開啟音量視窗（dialog slot 1，透過 `audio_volume_*` 共用）；子視窗關閉前暫停選單項目不回應滑鼠，ESC 或右鍵只關閉子視窗（`top_dialog` 在遊玩中也把 slot 1 視為最上層）。FREE MODE 關卡面板增高一列（高度 28），並修補 `0x40861e` 與 `0x408d76` 兩個列常數，使 CANCEL 下移一列，GOTO THIS STAGE、ADJUST VOLUME 與 CANCEL 等距；原列仍負責實際動作。主畫面包裝器在第 232–360 列繪製五個項目：GAME START、RANKING、LEVEL EDITOR、OPTIONS 與 EXIT GAME，後者開啟與 ESC 相同的確認視窗。
+
+驗證 OPTIONS 面板、提示視窗與儲存的設定：
+
+```powershell
+python .\tests\verify_options.py --source .\obj\pkg_run
+```
 
 以靜音 PCM 資料驗證音效開關、原生 overlay 動畫及共用暫停控制：
 

@@ -22,8 +22,9 @@
 - **ESC 開啟暫停選單**：原版按 ESC 會直接結束程式。
 - **視窗失去焦點時自動暫停。** 失去焦點或拖動視窗所耗的時間不會計入成績。
 - **Alt+Enter** 可切換無邊框全螢幕。
+- **OPTIONS 內的顯示設定**：全螢幕、視窗大小、縮放方式與繪圖方式，和音效、其他設定放在一起。按 SAVE 後才會保存。
 - 主畫面的 **EXIT GAME**，離開前會確認。
-- 選單中 **ESC 或右鍵返回**，輸入名稱頁面有 MAIN MENU。
+- 選單、排行榜與輸入名稱頁面都能用 **ESC 或右鍵返回**，後兩者也有 MAIN MENU。
 - **BGM 與 SE 開關**，每個暫停選單都能調整音量。
 - **三組音效包**（ORIGINAL、ARCADE 與 CUSTOM 資料夾），可在 OPTIONS 切換。CUSTOM 用來放自己的音效。
 
@@ -51,7 +52,7 @@
 2. 在 **Game folder** 貼上原版目錄、按 **Browse** 選取，或將資料夾或 `block130.exe` 拖到視窗。
 3. 確認 **Output folder**。預設是原版旁邊、名稱加上 `-remaster` 的目錄。更新時請先關閉遊戲，再選擇既有的 remaster 目錄。
 4. 可選用 **Original** 和 **Arcade** 音效。將 `block_wave.zip`、`block_wave_arcade.zip` 放在 Patcher 旁即可自動帶入，也可選取 ZIP 或貼上 WAV 目錄。留空會保留已安裝的音效。
-5. 按 **Patch**，完成後執行輸出目錄內的 `block130.exe`。更新會替換程式、`ddraw.ini` 與這次選擇的音效包，保留存檔、紀錄與自訂關卡。
+5. 按 **Patch**，完成後執行輸出目錄內的 `block130.exe`。更新會替換程式、`ddraw.ini` 與這次選擇的音效包，保留存檔、紀錄、設定與自訂關卡。
 
 Patcher 的 **Licenses** 可查看專案與隨附元件的授權。
 
@@ -68,7 +69,7 @@ Patcher 的 **Licenses** 可查看專案與隨附元件的授權。
 | 問題 | 處理方式 |
 | --- | --- |
 | **Patch** 無法選取 | `block130.exe` 版本不同或被修改過，請使用未更動的 1.30 |
-| 畫面抖動或沒有畫面 | 把 `ddraw.ini` 的 `renderer=opengl` 改成 `direct3d9` 或 `gdi` |
+| 畫面抖動或沒有畫面 | 在 OPTIONS > DISPLAY 更改 RENDERER，儲存後重新啟動。看不到選單時，在 `block130-modern.ini` 的 `[Display]` 加上 `Renderer=direct3d9` 或 `Renderer=gdi` |
 
 ## 操作
 
