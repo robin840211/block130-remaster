@@ -4,6 +4,28 @@
 
 Each entry covers the changes since the previous version tag. The first release is compared with the original BLOCK 1.30.
 
+## [v1.1.0](https://github.com/robin840211/block130-remaster/releases/tag/v1.1.0) — 2026-12-24
+
+### Added
+
+- Browse your custom stages on a stage page with a preview. Play, edit or delete a stage from there.
+- Copy a built-in stage into the editor as a template. Stages you have cleared are listed; all 50 appear once FREE MODE is open.
+- Undo a stroke in the editor with UNDO or Ctrl+Z.
+- Switch to borderless full screen and back with Alt+Enter.
+
+### Changed
+
+- The game pauses when its window loses focus.
+- Time lost while the window has no focus, or is being dragged or resized, no longer counts toward your record.
+- The window opens on the monitor you are using instead of always the primary one.
+- A fast drag in the editor no longer leaves gaps between cells.
+- SAVE asks before it replaces the file of another stage. A stage file that cannot be read says so when you play or edit it.
+- Leaving the editor returns to the stage page and asks only when there are unsaved changes.
+
+### Fixed
+
+- A mouse with a very high report rate could delay each frame. The game now handles one mouse move per frame; set `LimitMouseMoves=0` under `[Input]` in `block130-modern.ini` to turn this off.
+
 ## [v1.0.0](https://github.com/robin840211/block130-remaster/releases/tag/v1.0.0) — 2026-12-22
 
 ### Added

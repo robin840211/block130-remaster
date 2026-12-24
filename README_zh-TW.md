@@ -57,7 +57,7 @@ Patcher 的 **Licenses** 可查看專案與隨附元件的授權。
 
 ### 音效（選用）
 
-原版 `block130.lzh` 未附音效。[v1.0.0 發行頁](https://github.com/robin840211/block130-remaster/releases/tag/v1.0.0) 提供兩個獨立下載的音效包，分別為 `block_wave.zip`（ORIGINAL，18 個 WAV）和 `block_wave_arcade.zip`（ARCADE，20 個 WAV）。安裝後可在 **OPTIONS → SOUND PACK** 選擇音效包。缺少的音效不會播放。
+原版 `block130.lzh` 未附音效。[最新發行頁](https://github.com/robin840211/block130-remaster/releases/latest) 提供兩個獨立下載的音效包，分別為 `block_wave.zip`（ORIGINAL，18 個 WAV）和 `block_wave_arcade.zip`（ARCADE，20 個 WAV）。安裝後可在 **OPTIONS → SOUND PACK** 選擇音效包。缺少的音效不會播放。
 
 把自己的 WAV 放在輸出目錄的 `wave/custom`，並在 OPTIONS 選擇 **SOUND PACK: CUSTOM**。更新會保留這個資料夾。
 

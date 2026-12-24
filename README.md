@@ -57,7 +57,7 @@ Open **Licenses** in the patcher for the project and bundled component terms.
 
 ### Sound (optional)
 
-The original `block130.lzh` archive has no audio. [Release v1.0.0](https://github.com/robin840211/block130-remaster/releases/tag/v1.0.0) offers two separate downloads, `block_wave.zip` (ORIGINAL, 18 WAV files) and `block_wave_arcade.zip` (ARCADE, 20 WAV files). Choose the installed pack under **OPTIONS → SOUND PACK**. A missing sound is simply not played.
+The original `block130.lzh` archive has no audio. The [latest release](https://github.com/robin840211/block130-remaster/releases/latest) offers two separate downloads, `block_wave.zip` (ORIGINAL, 18 WAV files) and `block_wave_arcade.zip` (ARCADE, 20 WAV files). Choose the installed pack under **OPTIONS → SOUND PACK**. A missing sound is simply not played.
 
 Put your own WAV files in `wave/custom` inside the output folder and select **SOUND PACK: CUSTOM** in OPTIONS. Updates preserve that folder.
 
