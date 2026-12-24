@@ -31,6 +31,31 @@ def client_width(hwnd):
     return rect.right
 
 
+def window_pixel(hwnd, x, y):
+    """Colour the window itself shows at a game coordinate, whatever its size."""
+    user, gdi = ctypes.windll.user32, ctypes.windll.gdi32
+    user.GetDC.restype = wintypes.HDC
+    user.GetDC.argtypes = [wintypes.HWND]
+    user.ReleaseDC.argtypes = [wintypes.HWND, wintypes.HDC]
+    gdi.GetPixel.restype = wintypes.COLORREF
+    gdi.GetPixel.argtypes = [wintypes.HDC, ctypes.c_int, ctypes.c_int]
+    rect = wintypes.RECT()
+    user.GetClientRect(hwnd, ctypes.byref(rect))
+    dc = user.GetDC(hwnd)
+    colour = gdi.GetPixel(dc, x * rect.right // 640, y * rect.bottom // 480)
+    user.ReleaseDC(hwnd, dc)
+    return colour & 255, colour >> 8 & 255, colour >> 16 & 255
+
+
+def drawn_at_window_size(hwnd):
+    """The picture fills the window: the panel edge and the cursor sit where the game drew them."""
+    red, green, blue = window_pixel(hwnd, 603, 240)  # right edge of the settings panel
+    assert blue > red + 80, ('The panel edge is not where the window shows it', red, green, blue)
+    assert window_pixel(hwnd, 20, 20) == (255, 255, 255)
+    assert window_pixel(hwnd, 300, 240) == (255, 198, 255), window_pixel(hwnd, 300, 240)
+    return True
+
+
 def exercise(process, hwnd, folder):
     mouse = Mouse(process, hwnd)
     result = {}
@@ -70,8 +95,21 @@ def exercise(process, hwnd, folder):
     assert shot('display-again') == plain
     widths = [client_width(hwnd)]
     for _ in range(8):
-        click(row(1), 0.6)
+        click(row(1), 1.0)
         widths.append(client_width(hwnd))
+        mouse.move(620, 460)
+        time.sleep(0.3)
+        drawn_at_window_size(hwnd)
+    # The same after going to full screen and back.
+    click(row(0), 2.0)
+    assert not ctypes.windll.user32.GetWindowLongW(hwnd, -16) & 0x00C00000, 'Full screen kept the caption'
+    click(row(0), 2.0)
+    assert ctypes.windll.user32.GetWindowLongW(hwnd, -16) & 0x00C00000, 'The window did not come back'
+    click(row(1), 1.0)
+    widths.append(client_width(hwnd))
+    mouse.move(620, 460)
+    time.sleep(0.3)
+    result['drawn_after_full_screen'] = drawn_at_window_size(hwnd)
     assert len(set(widths)) > 1 and 640 in widths, widths
     assert all(width % 320 == 0 for width in widths), widths
     result['window_widths'] = widths

@@ -138,10 +138,16 @@ static void resize_window(int width)
     int outer_width = width + frame_width, outer_height = width * 3 / 4 + frame_height;
     int x = work.left + (work.right - work.left - outer_width) / 2;
     int y = work.top + (work.bottom - work.top - outer_height) / 2;
+    RECT target = {x, y, x + outer_width, y + outer_height};
+    /* The renderer rebuilds its output only at the end of a size drag, so this is sent as one:
+       WM_SIZING stops its drawing thread and WM_EXITSIZEMOVE restarts it at the new size. */
+    SendMessageA(window(), WM_ENTERSIZEMOVE, 0, 0);
+    SendMessageA(window(), WM_SIZING, WMSZ_BOTTOMRIGHT, (LPARAM)&target);
     HDWP move = BeginDeferWindowPos(1); /* the renderer ignores a plain SetWindowPos on this window */
     if (move) move = DeferWindowPos(move, window(), NULL, x, y, outer_width, outer_height,
                                     SWP_NOZORDER | SWP_NOACTIVATE);
     if (move) EndDeferWindowPos(move);
+    SendMessageA(window(), WM_EXITSIZEMOVE, 0, 0);
 }
 
 /* Everything that can change while the game runs. Renderer and scaling wait for the next start. */
