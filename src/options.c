@@ -10,10 +10,10 @@
 
 /* What OPTIONS edits. Nothing here is written until SAVE. */
 typedef struct {
-    int fullscreen, width, filter, renderer, limit_moves, pack, bgm, se;
+    int fullscreen, width, filter, renderer, debris, limit_moves, pack, bgm, se;
 } Settings;
 
-static const Settings defaults = {0, 960, 0, 0, 1, 0, 1, 1};
+static const Settings defaults = {0, 960, 0, 0, 1, 1, 0, 1, 1};
 static const char *const filter_labels[] = {"SMOOTH", "SOFT", "SHARP", "LANCZOS", "XBR"};
 static const char *const filter_keys[] = {"smooth", "soft", "sharp", "lanczos", "xbr"};
 static const char *const filter_shaders[] = {"", "Bilinear", "Nearest neighbor", "Lanczos", "xBR-lv2"};
@@ -24,26 +24,17 @@ static const char *const categories[] = {"DISPLAY", "SOUND", "OTHER"};
 
 static char settings_path[MAX_PATH], renderer_path[MAX_PATH];
 static Settings working, opened;
-static int layout, active, closing, category, previous_down, defaults_pending;
+static int active, closing, category, previous_down, defaults_pending;
 static DWORD fullscreen_changed;
 static PanelAnimation tabs_panel, items_panel, prompt_panel;
 enum { PROMPT_NONE, PROMPT_UNSAVED, PROMPT_RESTART };
 static int prompt, close_after_prompt, restart_after_prompt;
 
-/* Two arrangements of the same two panels: categories beside the settings, or above them. */
-typedef struct {
-    int tabs[4], items[4];
-    int title_x, title_y, tab_x[3], tab_y[3];
-    int heading_x, heading_y, item_x, item_y, hint_y;
-    int button_x[3], button_y[3];
-} Layout;
-static const Layout layouts[] = {
-    {{32, 104, 176, 288}, {208, 104, 400, 288},
-     120, 112, {120, 120, 120}, {168, 200, 232},
-     408, 112, 408, 160, 344, {120, 120, 120}, {288, 320, 352}},
-    {{64, 56, 512, 48}, {64, 104, 512, 288},
-     -1, -1, {160, 320, 480}, {72, 72, 72},
-     320, -1, 320, 136, 304, {176, 320, 464}, {344, 344, 344}},
+/* A narrow panel of categories and buttons beside a wide one holding the settings. */
+enum {
+    TABS_X = 32, ITEMS_X = 208, PANEL_Y = 80, TABS_WIDTH = 176, ITEMS_WIDTH = 400, PANEL_HEIGHT = 320,
+    TABS_CENTER = 120, ITEMS_CENTER = 408, HEADING_Y = 88, TAB_Y = 136, ITEM_Y = 136,
+    BUTTON_Y = 296, NOTE_Y = 296, HINT_Y = 356
 };
 
 static HWND window(void) { return *(HWND *)0x0049d29c; }
@@ -86,6 +77,7 @@ static void read_saved(Settings *saved)
     GetPrivateProfileStringA("Display", "Renderer", "", value, sizeof(value), settings_path);
     if (!value[0]) GetPrivateProfileStringA("ddraw", "renderer", "opengl", value, sizeof(value), renderer_path);
     saved->renderer = lookup(value, renderer_keys, 3, 0);
+    saved->debris = GI(0x004b8fd8) != 0; /* kept in the game's own data file */
     saved->limit_moves = input_limit_moves();
     saved->pack = audio_pack(); saved->bgm = audio_category(0); saved->se = audio_category(1);
 }
@@ -99,7 +91,6 @@ void options_startup(const char *directory)
     if (strlen(directory) + 24 >= MAX_PATH) return;
     sprintf_s(settings_path, MAX_PATH, "%sblock130-modern.ini", directory);
     sprintf_s(renderer_path, MAX_PATH, "%sddraw.ini", directory);
-    layout = GetPrivateProfileIntA("Display", "OptionsLayout", 0, settings_path) != 0;
     GetPrivateProfileStringA("Display", "Width", "", value, sizeof(value), settings_path);
     if (value[0]) {
         int width = atoi(value) / 320 * 320, limit;
@@ -160,6 +151,7 @@ static void apply(const Settings *settings)
         PostMessageA(window(), RENDERER_TOGGLE_FULLSCREEN, settings->fullscreen ? 1 : 2, 0);
         fullscreen_changed = GetTickCount();
     } else if (!settings->fullscreen) resize_window(settings->width);
+    GI(0x004b8fd8) = settings->debris;
     input_set_limit_moves(settings->limit_moves);
     audio_set_pack(settings->pack, 0);
     audio_set_category(0, settings->bgm, 0);
@@ -261,7 +253,7 @@ static void next_width(void)
     if (working.width > limit || working.width < 640) working.width = 640;
 }
 
-static void draw_items(const Layout *l, POINT cursor, int down, int pressed, int interactive)
+static void draw_items(POINT cursor, int down, int pressed, int interactive)
 {
     char labels[5][40];
     int count = 0;
@@ -271,7 +263,7 @@ static void draw_items(const Layout *l, POINT cursor, int down, int pressed, int
         else sprintf_s(labels[1], 40, "WINDOW SIZE: %d X %d", working.width, working.width * 3 / 4);
         sprintf_s(labels[2], 40, "SCALING: %s", filter_labels[working.filter]);
         sprintf_s(labels[3], 40, "RENDERER: %s", renderer_labels[working.renderer]);
-        strcpy_s(labels[4], 40, "DISPLAY BROKEN BLOCKS");
+        sprintf_s(labels[4], 40, "BREAK EFFECT: %s", working.debris ? "ON" : "OFF");
         count = 5;
     } else if (category == 1) {
         labels[0][0] = 0;
@@ -280,17 +272,22 @@ static void draw_items(const Layout *l, POINT cursor, int down, int pressed, int
         sprintf_s(labels[3], 40, "SOUND PACK: %s", pack_labels[working.pack]);
         strcpy_s(labels[4], 40, "TEST");
         count = 5;
-        audio_draw_slider(l->item_x, l->item_y, &cursor, interactive && down);
+        audio_draw_slider(ITEMS_CENTER, ITEM_Y, &cursor, interactive && down);
     } else {
         sprintf_s(labels[0], 40, "MOUSE MOVE LIMIT: %s", working.limit_moves ? "ON" : "OFF");
         strcpy_s(labels[1], 40, "RESET YOUR DATA");
         count = 2;
     }
+    if (category == 0) {
+        /* Not a choice: says what the row above it does. */
+        ui_centered(ITEMS_CENTER, NOTE_Y, "Turn off effect", 0);
+        ui_centered(ITEMS_CENTER, NOTE_Y + 20, "for better performance.", 0);
+    }
     for (int i = 0; i < count; ++i) {
-        int y = l->item_y + i * 32;
+        int y = ITEM_Y + i * 32;
         if (!labels[i][0]) continue;
-        int hover = interactive && ui_hit(cursor, l->item_x - 168, y, 336, 16);
-        ui_centered(l->item_x, y, labels[i], hover);
+        int hover = interactive && ui_hit(cursor, ITEMS_CENTER - 168, y, 336, 16);
+        ui_centered(ITEMS_CENTER, y, labels[i], hover);
         if (!pressed || !hover) continue;
         int live = 1;
         ui_sound(12, 0);
@@ -299,7 +296,7 @@ static void draw_items(const Layout *l, POINT cursor, int down, int pressed, int
             if (i == 1) next_width();
             if (i == 2) { working.filter = (working.filter + 1) % 5; live = 0; }
             if (i == 3) { working.renderer = (working.renderer + 1) % 3; live = 0; }
-            if (i == 4) { GI(0x004b8e18) = 2; live = 0; }
+            if (i == 4) working.debris = !working.debris;
         } else if (category == 1) {
             if (i == 1) working.bgm = !working.bgm;
             if (i == 2) working.se = !working.se;
@@ -317,7 +314,6 @@ static void draw_items(const Layout *l, POINT cursor, int down, int pressed, int
 
 void __cdecl options_draw(void)
 {
-    const Layout *l = layouts + layout;
     if (GI(0x004b8d38) == 1) { active = 0; return; }
     if (!active) {
         int current, limit, frame_width, frame_height;
@@ -336,8 +332,8 @@ void __cdecl options_draw(void)
     int down = GI(0x004290d0) != 0, pressed = down && !previous_down;
     previous_down = down;
     int ready = 1;
-    if (tabs_panel.phase != 3) ready &= ui_panel(&tabs_panel, l->tabs[0], l->tabs[1], l->tabs[2], l->tabs[3]);
-    if (items_panel.phase != 3) ready &= ui_panel(&items_panel, l->items[0], l->items[1], l->items[2], l->items[3]);
+    if (tabs_panel.phase != 3) ready &= ui_panel(&tabs_panel, TABS_X, PANEL_Y, TABS_WIDTH, PANEL_HEIGHT);
+    if (items_panel.phase != 3) ready &= ui_panel(&items_panel, ITEMS_X, PANEL_Y, ITEMS_WIDTH, PANEL_HEIGHT);
     if (closing) {
         if (tabs_panel.phase == 3 && items_panel.phase == 3) {
             ((void (__cdecl *)(int))0x0040b220)(0);
@@ -349,25 +345,27 @@ void __cdecl options_draw(void)
 
     POINT cursor = {-1, -1};
     (*(BOOL (WINAPI **)(LPPOINT))0x00419114)(&cursor);
-    int interactive = !prompt && GI(0x004b8de0) == 1 && GI(0x004b8e18) == 1;
+    int interactive = !prompt && GI(0x004b8de0) == 1;
     /* Alt+Enter changes the window behind the panel's back. */
     if (!prompt && !defaults_pending && GetTickCount() - fullscreen_changed > 700)
         working.fullscreen = is_fullscreen();
 
-    if (l->title_x >= 0) ui_centered(l->title_x, l->title_y, "OPTION", 2);
+    ui_centered(TABS_CENTER, HEADING_Y, "OPTION", 2);
     for (int i = 0; i < 3; ++i) {
-        int hover = interactive && ui_hit(cursor, l->tab_x[i] - 72, l->tab_y[i], 144, 16);
-        ui_centered(l->tab_x[i], l->tab_y[i], categories[i], category == i ? 2 : hover);
+        int y = TAB_Y + i * 32;
+        int hover = interactive && ui_hit(cursor, TABS_CENTER - 72, y, 144, 16);
+        ui_centered(TABS_CENTER, y, categories[i], category == i ? 2 : hover);
         if (pressed && hover && category != i) { category = i; ui_sound(12, 0); GI(0x004290d0) = 0; }
     }
-    if (l->heading_y >= 0) ui_centered(l->heading_x, l->heading_y, categories[category], 2);
-    draw_items(l, cursor, down, pressed, interactive);
-    if (defaults_pending) ui_centered(l->heading_x, l->hint_y, "PRESS SAVE TO APPLY", 0);
+    ui_centered(ITEMS_CENTER, HEADING_Y, categories[category], 2);
+    draw_items(cursor, down, pressed, interactive);
+    if (defaults_pending) ui_centered(ITEMS_CENTER, HINT_Y, "PRESS SAVE TO APPLY", 0);
 
     static const char *const buttons[] = {"SAVE", "DEFAULTS", "CLOSE"};
     for (int i = 0; i < 3; ++i) {
-        int hover = interactive && ui_hit(cursor, l->button_x[i] - 64, l->button_y[i], 128, 16);
-        ui_centered(l->button_x[i], l->button_y[i], buttons[i], hover);
+        int y = BUTTON_Y + i * 32;
+        int hover = interactive && ui_hit(cursor, TABS_CENTER - 64, y, 128, 16);
+        ui_centered(TABS_CENTER, y, buttons[i], hover);
         if (!pressed || !hover) continue;
         GI(0x004290d0) = 0;
         if (i == 0) {

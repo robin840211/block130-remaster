@@ -11,12 +11,12 @@ from isolated_input import Mouse
 from verify_isolated import ROOT, capture_surface, checked, post, run, u32
 from verify_sound_packs import prepare
 
-DISPLAY, SOUND, OTHER = (128, 176), (128, 208), (128, 240)
-SAVE, DEFAULTS, CLOSE = (128, 296), (128, 328), (128, 360)
+DISPLAY, SOUND, OTHER = (120, 144), (120, 176), (120, 208)
+SAVE, DEFAULTS, CLOSE = (120, 304), (120, 336), (120, 368)
 
 
 def row(index):
-    return 400, 168 + index * 32
+    return 408, 144 + index * 32
 
 
 def settings(folder):
@@ -75,6 +75,14 @@ def exercise(process, hwnd, folder):
     assert len(set(widths)) > 1 and 640 in widths, widths
     assert all(width % 320 == 0 for width in widths), widths
     result['window_widths'] = widths
+
+    # Debris is a plain switch on the game's own flag.
+    assert u32(process, 0x4b8fd8) == 1
+    click(row(4))
+    assert u32(process, 0x4b8fd8) == 0 and u32(process, 0x4b8e18) == 1
+    click(row(4))
+    assert u32(process, 0x4b8fd8) == 1
+    result['debris_switch'] = True
 
     # Scaling waits for a restart: SAVE says so and keeps the panel open.
     click(row(2))

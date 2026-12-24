@@ -66,21 +66,21 @@ def exercise(process, hwnd, folder):
     result['exit_game_item'] = True
     click(320, 336)
     opened(0x4b8d38)
-    click(128, 208)  # SOUND
+    click(120, 176)  # SOUND
     capture_surface(process, folder / 'options-arcade.png')
-    click(400, 264)
+    click(408, 240)
     buffers(process, 'custom', 2)
-    click(400, 264)
+    click(408, 240)
     buffers(process, 'original', 18)
-    click(400, 264)
+    click(408, 240)
     buffers(process, 'arcade', 20)
     assert 'SoundPack=arcade' in (folder / 'block130-modern.ini').read_text(encoding='utf-8-sig')
-    for tab, row, address, right in ((240, 200, 0x4b8de0, True), (176, 296, 0x4b8e18, False)):
-        click(128, tab)
-        click(400, row)
+    for tab, row, address, right in ((208, 176, 0x4b8de0, True), (208, 176, 0x4b8de0, False)):
+        click(120, tab)
+        click(408, row)
         opened(address)
         if right:
-            click(400, row, True)
+            click(408, row, True)
         else:
             key()
         wait_value(address, 1)

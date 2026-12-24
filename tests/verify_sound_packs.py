@@ -59,7 +59,7 @@ def open_options(process, mouse):
     mouse.click(320, 336)
     time.sleep(1.5)
     assert u32(process, 0x4B8D38) == 2, 'OPTIONS did not open'
-    mouse.click(128, 208)  # SOUND
+    mouse.click(120, 176)  # SOUND
     time.sleep(0.4)
 
 
@@ -69,35 +69,35 @@ def exercise(process, hwnd, folder):
     mouse = Mouse(process, hwnd)
     open_options(process, mouse)
     capture_surface(process, folder / 'options-original.png')
-    mouse.move(400, 264)
-    checked(post(hwnd, 0x201, 1, (264 << 16) | 400))
+    mouse.move(408, 240)
+    checked(post(hwnd, 0x201, 1, (240 << 16) | 408))
     time.sleep(0.4)
     result['arcade'] = buffers(process, 'arcade', 20)
     time.sleep(0.6)
     assert buffers(process, 'arcade', 20) == result['arcade']
-    checked(post(hwnd, 0x202, 0, (264 << 16) | 400))
+    checked(post(hwnd, 0x202, 0, (240 << 16) | 408))
     time.sleep(0.1)
     result['held_click_single_switch'] = True
     capture_surface(process, folder / 'options-arcade.png')
-    mouse.click(400, 264)
+    mouse.click(408, 240)
     time.sleep(0.2)
     result['custom'] = buffers(process, 'custom', 2)
     capture_surface(process, folder / 'options-custom.png')
-    mouse.click(400, 264)
+    mouse.click(408, 240)
     time.sleep(0.2)
     result['switched_back'] = buffers(process, 'original', 18)
-    mouse.click(400, 264)
+    mouse.click(408, 240)
     time.sleep(0.2)
     buffers(process, 'arcade', 20)
     assert 'SoundPack=arcade' not in (folder / 'block130-modern.ini').read_text(encoding='utf-8-sig') \
         if (folder / 'block130-modern.ini').exists() else True, 'The pack was saved before SAVE'
-    mouse.click(128, 296)  # SAVE
+    mouse.click(120, 304)  # SAVE
     time.sleep(0.4)
     settings = (folder / 'block130-modern.ini').read_text(encoding='utf-8-sig')
     assert 'SoundPack=arcade' in settings
     result['saved_arcade'] = True
 
-    mouse.click(128, 360)  # CLOSE
+    mouse.click(120, 368)  # CLOSE
     time.sleep(1.5)
     assert u32(process, 0x4B8D38) == 1, 'OPTIONS did not close'
     result['close'] = True
@@ -109,7 +109,7 @@ def persisted(process, hwnd, folder):
     mouse = Mouse(process, hwnd)
     open_options(process, mouse)
     capture_surface(process, folder / 'options-persisted.png')
-    mouse.click(128, 360)
+    mouse.click(120, 368)
     time.sleep(1.5)
     assert u32(process, 0x4B8D38) == 1
     return result
@@ -119,14 +119,14 @@ def missing(process, hwnd, folder):
     buffers(process, 'original', 0)
     mouse = Mouse(process, hwnd)
     open_options(process, mouse)
-    mouse.click(400, 264)
+    mouse.click(408, 240)
     time.sleep(0.2)
     buffers(process, 'arcade', 0)
-    mouse.click(400, 264)
+    mouse.click(408, 240)
     time.sleep(0.2)
     buffers(process, 'custom', 0)
     capture_surface(process, folder / 'options-without-audio.png')
-    mouse.click(128, 360)  # CLOSE asks about the unsaved pack
+    mouse.click(120, 368)  # CLOSE asks about the unsaved pack
     time.sleep(1.2)
     mouse.click(320, 296)  # DISCARD
     time.sleep(1.5)
