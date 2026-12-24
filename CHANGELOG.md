@@ -23,6 +23,12 @@ Each entry covers the changes since the previous version tag. The first release 
 - Menu windows on the title screen no longer show the text behind them.
 - The YES / CANCEL and error windows are spaced more evenly.
 
+### Fixed
+
+- The game closed when you went from BUILT-IN back to CUSTOM on the stage page and CUSTOM had fewer stages.
+- The stage page blinked when BUILT-IN had nothing to list yet.
+- RESET YOUR DATA now closes its question after YES. The original left it open.
+
 ## [v1.1.0](https://github.com/robin840211/block130-remaster/releases/tag/v1.1.0) — 2026-12-24
 
 ### Added

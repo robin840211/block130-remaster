@@ -23,6 +23,12 @@
 - 主畫面的選單視窗不再透出後方文字。
 - YES / CANCEL 與錯誤視窗的間距更平均。
 
+### 修正
+
+- 在關卡頁從 BUILT-IN 切回 CUSTOM，而 CUSTOM 的關卡較少時，遊戲會直接關閉。
+- BUILT-IN 還沒有可列的關卡時，關卡頁會閃一下。
+- RESET YOUR DATA 按 YES 後會關閉詢問視窗。原版會讓它留著。
+
 ## [v1.1.0](https://github.com/robin840211/block130-remaster/releases/tag/v1.1.0) — 2026-12-24
 
 ### 新增
