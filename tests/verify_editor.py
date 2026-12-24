@@ -116,6 +116,20 @@ def exercise(process, hwnd, folder):
     click(320, 304)  # LEVEL EDITOR on the title screen opens the stage page
     state(0x200)
     capture_empty = capture('stages-empty')
+    # With no custom stage and one cleared stage, BUILT-IN lists more rows than CUSTOM has.
+    put(process, 0x41D488 + 2 * 0x140, struct.pack('<i', 12345))
+    click(248, 40)  # BUILT-IN
+    click(100, 80)
+    click(104, 40)  # back to CUSTOM, which is empty
+    time.sleep(0.5)
+    state(0x200)
+    mouse.move(320, 304)
+    time.sleep(0.2)
+    whole = (0, 0, 640, 480)
+    assert image_region(capture('stages-empty-again'), whole) == image_region(capture_empty, whole), \
+        'The empty CUSTOM list changed after BUILT-IN'
+    put(process, 0x41D488 + 2 * 0x140, struct.pack('<i', 5999999))
+    result['empty_custom_after_builtin'] = True
     click(472, 404)  # NEW
     clean_capture = capture('editor-clean')
 

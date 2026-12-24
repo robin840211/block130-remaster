@@ -822,7 +822,7 @@ static void draw_stages(POINT cursor, int pressed)
 {
     static const char *const tabs[]={"CUSTOM","BUILT-IN"};
     char line[40];
-    size_t count=list_count();
+    int action=-1;
     centered(320,0,"STAGES",2);
     for (int i=0;i<2;++i) {
         int x=104+i*144, hover=!modal && hit(cursor,x-64,28,128,24);
@@ -831,10 +831,12 @@ static void draw_stages(POINT cursor, int pressed)
         if (!pressed || !hover || tab==i) continue;
         if (i==1) {
             scan_builtin();
-            if (!builtin_count) { show_error("BUILT-IN STAGES","You Must Clear All Stages First !!",""); return; }
+            /* Nothing to list: stay on this tab and keep drawing it under the message. */
+            if (!builtin_count) { show_error("BUILT-IN STAGES","You Must Clear All Stages First !!",""); continue; }
         }
         tab=i; file_page=0; select_stage(-1); sound(12,0);
     }
+    size_t count=list_count(); /* after the tabs: a switch changes which list the rows below read */
     if (!count) text(40,72,"NO STAGES",0);
     for (size_t i=0;i<11 && file_page+i<count;++i) {
         int index=(int)(file_page+i), y=72+(int)i*24, hover=!modal && hit(cursor,32,y-2,280,20);
@@ -864,9 +866,10 @@ static void draw_stages(POINT cursor, int pressed)
         if (i==2 && tab) continue;
         int hover=!modal && hit(cursor,368,rows[i]-2,208,20);
         centered(472,rows[i],labels[i],hover);
-        if (pressed && hover) { stage_action(i); return; }
+        if (pressed && hover) action=i;
     }
     text(16,460,"ESC: MAIN MENU",0);
+    if (action>=0) stage_action(action); /* once the page is drawn, so the frame is never half empty */
 }
 
 static int next_variant(int index)
