@@ -8,6 +8,7 @@
 #include <math.h>
 #include "editor.h"
 #include "audio_controls.h"
+#include "ui.h"
 
 static HMODULE module;
 static HMODULE renderer;
@@ -31,8 +32,6 @@ typedef int (__cdecl *TextWidth)(const char *);
 
 /* "custom" is the player's own folder; like the others it may be empty or absent. */
 static const char *const pack_names[] = {"original", "arcade", "custom"};
-static const char *const pack_labels[] = {
-    "SOUND PACK: ORIGINAL", "SOUND PACK: ARCADE", "SOUND PACK: CUSTOM"};
 static const char *const sound_names[] = {
     "block.wav", "title.wav", "ball.wav", "pad.wav", "gameover.wav",
     "bgm.wav", "clear.wav", "block2.wav", "big.wav", "small.wav",
@@ -52,7 +51,6 @@ static const uintptr_t sound_calls[] = {
 static char game_directory[MAX_PATH];
 static char settings_path[MAX_PATH];
 static int selected_pack;
-static int previous_down;
 static int category_enabled[2] = {1, 1};
 static int slot_volumes[20];
 static int volume_previous_down;
@@ -84,13 +82,21 @@ static int WINAPI set_slot_volume(unsigned int slot, int volume)
     return apply_slot_volume(slot, volume);
 }
 
-static void toggle_category(int category)
+int audio_category(int category) { return category_enabled[category]; }
+
+/* The pause menus save a switch at once; OPTIONS saves with its SAVE button. */
+void audio_set_category(int category, int enabled, int persist)
 {
-    category_enabled[category] = !category_enabled[category];
+    category_enabled[category] = enabled != 0;
     for (unsigned int slot = 0; slot < 20; ++slot)
         if (sound_category(slot) == category) apply_slot_volume(slot, slot_volumes[slot]);
-    WritePrivateProfileStringA("Audio", category ? "SE" : "BGM",
+    if (persist) WritePrivateProfileStringA("Audio", category ? "SE" : "BGM",
         category_enabled[category] ? "1" : "0", settings_path);
+}
+
+static void toggle_category(int category)
+{
+    audio_set_category(category, !category_enabled[category], 1);
 }
 
 static BOOL initialize_sound_pack(void)
@@ -132,26 +138,24 @@ static void play_sound(unsigned int slot)
     ((SoundControl)0x0040de80)(slot, 0);
 }
 
-static void switch_sound_pack(void)
+int audio_pack(void) { return selected_pack; }
+
+void audio_set_pack(int index, int persist)
 {
-    for (unsigned int slot = 0; slot < 20; ++slot)
-        ((SoundFree)0x0040ddd0)(slot);
-    selected_pack = (selected_pack + 1) % 3;
-    for (unsigned int slot = 0; slot < 20; ++slot) {
-        load_pack_sound(slot, NULL);
-        ((SoundControl)0x0040e3b0)(slot, sound_volumes[slot]);
+    if (index != selected_pack) {
+        for (unsigned int slot = 0; slot < 20; ++slot)
+            ((SoundFree)0x0040ddd0)(slot);
+        selected_pack = index % 3;
+        for (unsigned int slot = 0; slot < 20; ++slot) {
+            load_pack_sound(slot, NULL);
+            ((SoundControl)0x0040e3b0)(slot, sound_volumes[slot]);
+        }
+        play_sound(1);
     }
-    play_sound(1);
-    WritePrivateProfileStringA("Audio", "SoundPack", pack_names[selected_pack], settings_path);
+    if (persist) WritePrivateProfileStringA("Audio", "SoundPack", pack_names[selected_pack], settings_path);
 }
 
-static void draw_option_text(int row, const char *text, int style)
-{
-    int center = GAME_INT(0x004b8d28) * 8 + GAME_INT(0x004b8d30) * 4;
-    int width = ((TextWidth)0x004028e0)(text);
-    ((TextDraw)0x004026c0)(center - width / 2,
-                          (GAME_INT(0x004b8d2c) + row) * 16, text, style);
-}
+void audio_test(void) { play_sound(10); }
 
 static void draw_centered(int center, int y, const char *text, int style)
 {
@@ -180,8 +184,7 @@ static void draw_cursor(const POINT *cursor)
     draw_sprite(cursor->x, cursor->y, source);
 }
 
-void audio_draw_controls(int center, int slider_y, const POINT *cursor,
-                         int down, int pressed)
+void audio_draw_slider(int center, int slider_y, const POINT *cursor, int down)
 {
     double *volume = (double *)0x004290b8;
     if (down && hit_row(cursor, center, slider_y, 136)) {
@@ -198,6 +201,12 @@ void audio_draw_controls(int center, int slider_y, const POINT *cursor,
     draw_sprite(center - 72 + (int)*volume, slider_y, knob);
     ((TextDraw)0x004026c0)(center - 110, slider_y, "MIN", 0);
     ((TextDraw)0x004026c0)(center + 70, slider_y, "MAX", 0);
+}
+
+void audio_draw_controls(int center, int slider_y, const POINT *cursor,
+                         int down, int pressed)
+{
+    audio_draw_slider(center, slider_y, cursor, down);
     for (int category = 0; category < 2; ++category) {
         int y = slider_y + 32 + category * 32;
         int hover = hit_row(cursor, center, y, 120);
@@ -344,63 +353,6 @@ static void __cdecl draw_freepause(void)
     draw_cursor(&cursor);
 }
 
-static void __cdecl draw_options(void)
-{
-    static const int rows[] = {3, 5, 7, 9, 12};
-    GAME_INT(0x004b8d28) = 16;
-    GAME_INT(0x004b8d2c) = 6;
-    GAME_INT(0x004b8d30) = 48;
-    GAME_INT(0x004b8d34) = 15;
-    int down = GAME_INT(0x004290d0) != 0;
-    int pressed = down && !previous_down;
-    previous_down = down;
-    ((DialogDraw)0x0040a970)(0);
-    if (GAME_INT(0x004b8d38) == 4) {
-        if (((DialogAnimate)0x0040b160)(0)) {
-            ((DialogDraw)0x0040b220)(0);
-            previous_down = 0;
-        }
-        return;
-    }
-    if (GAME_INT(0x004b8d38) != 2 || !((DialogAnimate)0x0040b060)(0)) return;
-
-    /* Read the game's renderer-adjusted cursor, including its window scaling. */
-    POINT cursor = {-1, -1};
-    (*(CursorPosition *)0x00419114)(&cursor);
-    BOOL interactive = GAME_INT(0x004b8d70) == 1 && GAME_INT(0x004b8de0) == 1 &&
-                       GAME_INT(0x004b8e18) == 1;
-    int hover = -1;
-    if (interactive && cursor.x > GAME_INT(0x004b8d28) * 8 &&
-        cursor.x < (GAME_INT(0x004b8d28) + GAME_INT(0x004b8d30)) * 8) {
-        for (int i = 0; i < 5; ++i) {
-            int top = (GAME_INT(0x004b8d2c) + rows[i]) * 16;
-            if (cursor.y > top && cursor.y < top + 16) hover = i;
-        }
-    }
-    if (pressed && hover >= 0) {
-        if (hover == 3) {
-            switch_sound_pack();
-        } else if (hover == 4) {
-            play_sound(13);
-            GAME_INT(0x004b8d38) = 4;
-        } else {
-            static const uintptr_t children[] = {0x004b8d70, 0x004b8de0, 0x004b8e18};
-            play_sound(12);
-            GAME_INT(children[hover]) = 2;
-        }
-    }
-    const char *labels[] = {"ADJUST VOLUME", "RESET YOUR DATA", "DISPLAY BROKEN BLOCKS",
-        pack_labels[selected_pack], "CLOSE"};
-    draw_option_text(1, "OPTION", 2);
-    for (int i = 0; i < 5; ++i) draw_option_text(rows[i], labels[i], hover == i);
-    if (cursor.x >= 0 && cursor.x <= 624 && cursor.y >= 0 && cursor.y <= 464) {
-        RECT source = {112, 144, 128, 160};
-        IDirectDrawSurface_BltFast(*(LPDIRECTDRAWSURFACE *)0x004baf38,
-            cursor.x, cursor.y, *(LPDIRECTDRAWSURFACE *)0x004baf3c, &source,
-            DDBLTFAST_SRCCOLORKEY | DDBLTFAST_WAIT);
-    }
-}
-
 static BOOL write_branch(BYTE *site, BYTE opcode, uintptr_t target)
 {
     DWORD protection;
@@ -469,7 +421,7 @@ static BOOL install_sound_options(void)
            write_branch((BYTE *)0x0040a120, 0xe9, (uintptr_t)draw_volume) &&
            write_branch((BYTE *)0x004099e0, 0xe9, (uintptr_t)draw_pause) &&
            write_branch((BYTE *)0x004085d0, 0xe9, (uintptr_t)draw_freepause) &&
-           write_branch((BYTE *)0x0040a5c0, 0xe9, (uintptr_t)draw_options);
+           write_branch((BYTE *)0x0040a5c0, 0xe9, (uintptr_t)options_draw);
 }
 
 /* Block 1.30 globals and cdecl loader, validated by build_patch.py. */
@@ -559,6 +511,11 @@ HRESULT WINAPI DirectDrawCreate(GUID *guid, LPDIRECTDRAW *draw, IUnknown *outer)
         if (!length || length >= MAX_PATH) return E_FAIL;
         WCHAR *slash = wcsrchr(path, L'\\');
         if (!slash || (slash - path) + 11 >= MAX_PATH) return E_FAIL;
+        /* The renderer reads ddraw.ini as it loads, so the saved display settings go in first. */
+        char folder[MAX_PATH];
+        DWORD folder_length = GetModuleFileNameA(module, folder, MAX_PATH);
+        char *folder_slash = folder_length && folder_length < MAX_PATH ? strrchr(folder, '\\') : NULL;
+        if (folder_slash) { folder_slash[1] = 0; options_startup(folder); }
         wcscpy_s(slash + 1, MAX_PATH - (size_t)(slash + 1 - path), L"B130R.dll");
         renderer = LoadLibraryExW(path, NULL, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR |
                                              LOAD_LIBRARY_SEARCH_SYSTEM32);

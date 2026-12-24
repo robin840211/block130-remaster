@@ -356,12 +356,12 @@ def exercise(process, hwnd, folder):
     click(472, 376)  # DELETE
     time.sleep(0.9)
     capture('delete-prompt')
-    click(320, 296)  # CANCEL
+    click(320, 288)  # CANCEL
     time.sleep(0.9)
     assert (custom / 'bad.txt').exists()
     click(472, 376)
     time.sleep(0.9)
-    click(320, 232)  # YES
+    click(320, 256)  # YES
     time.sleep(0.5)
     assert sorted(path.name for path in custom.glob('*.txt')) == ['probe.txt']
     result['delete_asks_first'] = True
@@ -385,7 +385,7 @@ def exercise(process, hwnd, folder):
     click(568, 320)
     time.sleep(0.5)
     capture('overwrite-prompt')
-    click(320, 296)  # CANCEL
+    click(320, 288)  # CANCEL
     time.sleep(0.5)
     assert saved.read_text(encoding='utf-8') == expected
     name('copy3')
@@ -398,7 +398,7 @@ def exercise(process, hwnd, folder):
     name('probe')
     click(568, 320)
     time.sleep(0.5)
-    click(320, 232)  # YES
+    click(320, 256)  # YES
     dismiss_notice('overwrite-saved-popup')
     assert saved.read_text(encoding='utf-8') == (custom / 'copy3.txt').read_text(encoding='utf-8')
     result['overwrite_asks_first'] = True

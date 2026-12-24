@@ -163,8 +163,8 @@ def exercise(process, hwnd, folder):
     def master():
         return struct.unpack('<d', read(process, 0x4290b8, 8))[0]
 
-    def mute(category, enabled, expected):
-        click(320, 200 if category == 'BGM' else 232)
+    def mute(category, enabled, expected, x=320):
+        click(x, 200 if category == 'BGM' else 232)
         actual = volumes.all()
         for slot, value in expected.items():
             selected = (slot in BGM) == (category == 'BGM')
@@ -178,37 +178,32 @@ def exercise(process, hwnd, folder):
     result['initial_attenuation'] = initial
     click(320, 336, 0.9)
     assert u32(process, 0x4b8d38) == 2
+    click(128, 208)  # SOUND
     capture('options-compact')
-    click(320, 152, 0.9)
-    assert u32(process, 0x4b8d70) == 2
-    click(248, 168)
+    click(320, 168)
     assert master() == 0, master()
-    click(380, 168)
+    click(470, 168)
     assert master() == 128, master()
     result['master_min_max'] = [0, 128]
-    bgm_off = mute('BGM', False, initial)
-    assert mute('BGM', True, initial) == initial
-    both_off = mute('SE', False, initial)
-    assert mute('SE', True, initial) == initial
-    mute('BGM', False, initial)
+    bgm_off = mute('BGM', False, initial, 400)
+    assert mute('BGM', True, initial, 400) == initial
+    both_off = mute('SE', False, initial, 400)
+    assert mute('SE', True, initial, 400) == initial
+    mute('BGM', False, initial, 400)
     capture('volume-bgm-off')
-    click(320, 312, 0.9)
-    assert u32(process, 0x4b8d70) == 1
-    click(320, 248)
+    click(400, 264)
     buffers(process, 'arcade', 20)
     arcade = volumes.all()
     assert all(value == (-10000 if slot in BGM else ATTENUATION.get(slot, 0))
                for slot, value in arcade.items()), arcade
-    click(320, 152, 0.9)
     arcade_on = {slot: ATTENUATION.get(slot, 0) for slot in arcade}
-    assert mute('BGM', True, arcade_on) == arcade_on
-    click(320, 312, 0.9)
-    click(320, 248)
+    assert mute('BGM', True, arcade_on, 400) == arcade_on
+    click(400, 264)
     buffers(process, 'custom', 2)
-    click(320, 248)
+    click(400, 264)
     buffers(process, 'original', 18)
     assert volumes.all() == initial, 'Pack switch damaged per-slot attenuation'
-    click(320, 296, 0.9)
+    click(128, 360, 0.9)  # CLOSE: everything is back as it was
     assert u32(process, 0x4b8d38) == 1
     result['category_controls_and_pack_reload'] = {'bgm_off': bgm_off, 'se_off': both_off}
 
@@ -323,11 +318,12 @@ def exercise(process, hwnd, folder):
 
     # Leave one category muted so a second process can verify persisted state.
     click(320, 336, 0.9)
-    click(320, 152, 0.9)
+    click(128, 208)  # SOUND
     before = volumes.all()
-    mute('SE', False, before)
-    click(320, 312, 0.9)
-    click(320, 296, 0.9)
+    mute('SE', False, before, 400)
+    click(128, 296)  # SAVE
+    click(128, 360, 0.9)  # CLOSE
+    assert u32(process, 0x4b8d38) == 1
     settings = configparser.ConfigParser()
     settings.read(folder / 'block130-modern.ini', encoding='utf-8-sig')
     assert settings.getint('Audio', 'BGM') == 1 and settings.getint('Audio', 'SE') == 0

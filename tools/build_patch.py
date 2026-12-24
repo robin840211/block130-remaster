@@ -46,7 +46,7 @@ def build(source, output):
             raise ValueError('Compatibility sources changed; run build_compat.ps1')
     dependencies = ('src/compat.c', 'src/compat.def', 'src/editor.c',
                     'src/editor.h', 'src/audio_controls.h', 'src/level_file.c', 'src/level_file.h',
-                    'src/original_layout.h')
+                    'src/original_layout.h', 'src/options.c', 'src/ui.h')
     for name in dependencies:
         if digest((ROOT / name).read_bytes()) != build_info.get('inputs', {}).get(name):
             raise ValueError('Compatibility input changed: %s; run build_compat.ps1' % name)

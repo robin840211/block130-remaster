@@ -39,6 +39,7 @@
     <ClCompile Include="compat.c" />
     <ClCompile Include="editor.c" />
     <ClCompile Include="level_file.c" />
+    <ClCompile Include="options.c" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

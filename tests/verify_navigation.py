@@ -54,7 +54,7 @@ def exercise(process, hwnd, folder):
     click(320, 368)  # EXIT GAME item
     time.sleep(0.9)
     assert panel() != plain, 'EXIT GAME item did not ask for confirmation'
-    click(320, 296)  # CANCEL
+    click(320, 288)  # CANCEL
     time.sleep(0.9)
     assert panel() == plain, 'CANCEL did not return to the title'
     key(repeat=0)  # a click-opened panel must not leave ESC swallowed
@@ -66,20 +66,21 @@ def exercise(process, hwnd, folder):
     result['exit_game_item'] = True
     click(320, 336)
     opened(0x4b8d38)
+    click(128, 208)  # SOUND
     capture_surface(process, folder / 'options-arcade.png')
-    click(320, 248)
+    click(400, 264)
     buffers(process, 'custom', 2)
-    click(320, 248)
+    click(400, 264)
     buffers(process, 'original', 18)
-    click(320, 248)
+    click(400, 264)
     buffers(process, 'arcade', 20)
     assert 'SoundPack=arcade' in (folder / 'block130-modern.ini').read_text(encoding='utf-8-sig')
-    for row, address, right in ((152, 0x4b8d70, False), (184, 0x4b8de0, True),
-                                (216, 0x4b8e18, False)):
-        click(320, row)
+    for tab, row, address, right in ((240, 200, 0x4b8de0, True), (176, 296, 0x4b8e18, False)):
+        click(128, tab)
+        click(400, row)
         opened(address)
         if right:
-            click(320, row, True)
+            click(400, row, True)
         else:
             key()
         wait_value(address, 1)
@@ -92,10 +93,13 @@ def exercise(process, hwnd, folder):
     wait_value(0x421308, 0x100)
     time.sleep(0.5)
     click(320, 200, True)
-    assert u32(process, 0x421308) == 0x100
+    wait_value(0x421308, 0x40)
+    click(320, 272)
+    wait_value(0x421308, 0x100)
+    time.sleep(0.5)
     key()
     wait_value(0x421308, 0x40)
-    result['ranking_esc_and_right_exception'] = True
+    result['ranking_esc_and_right_back'] = True
 
     click(320, 240)
     opened(0x4b8e88)
@@ -103,7 +107,14 @@ def exercise(process, hwnd, folder):
     wait_value(0x421308, 0x80)
     time.sleep(0.3)
     click(320, 200, True)
-    assert u32(process, 0x421308) == 0x80
+    wait_value(0x421308, 0x40)
+    time.sleep(0.5)
+    assert u32(process, 0x4b8e88) == 1, 'Right click in name entry reopened the mode dialog'
+    click(320, 240)
+    opened(0x4b8e88)
+    click(280, 216)
+    wait_value(0x421308, 0x80)
+    time.sleep(0.3)
     key()
     wait_value(0x421308, 0x40)
     time.sleep(0.5)

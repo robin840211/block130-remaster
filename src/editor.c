@@ -11,6 +11,7 @@
 #include "audio_controls.h"
 #include "level_file.h"
 #include "original_layout.h"
+#include "ui.h"
 
 #define GI(a) (*(int *)(a))
 typedef void (__cdecl *GameVoid)(void);
@@ -53,12 +54,7 @@ static const char *action_title="SAVE";
 static int modal, title_was_down, right_return;
 static char error_title[24], error_lines[2][40];
 static POINT pause_cursor;
-typedef struct {
-    int x, y, width, height, state, padding;
-    double half_x, half_y, velocity_x, velocity_y;
-} NativeDialog;
 typedef char NativeDialogSizeCheck[sizeof(NativeDialog)==0x38 ? 1 : -1];
-typedef struct { NativeDialog dialog; int phase; } PanelAnimation;
 static PanelAnimation modal_animation;
 
 static void begin_panel(PanelAnimation *animation)
@@ -153,6 +149,14 @@ static int hit(POINT p, int x, int y, int width, int height)
     return p.x >= x && p.x < x + width && p.y >= y && p.y < y + height;
 }
 
+void ui_text(int x,int y,const char *value,int style) { text(x,y,value,style); }
+void ui_centered(int x,int y,const char *value,int style) { centered(x,y,value,style); }
+void ui_fill(int x,int y,int width,int height,DWORD color) { fill(x,y,width,height,color); }
+int ui_hit(POINT p,int x,int y,int width,int height) { return hit(p,x,y,width,height); }
+void ui_cursor(POINT point) { cursor_sprite(point); }
+void ui_begin_panel(PanelAnimation *animation) { begin_panel(animation); }
+int ui_panel(PanelAnimation *animation,int x,int y,int width,int height) { return animated_panel(animation,x,y,width,height); }
+
 static void stop_audio(void)
 {
     for (unsigned int i = 0; i < 20; ++i) ((GameStop)0x0040df10)(i);
@@ -163,6 +167,10 @@ static void sound(unsigned int slot, int loop)
     ((GameStop)0x0040df10)(slot);
     ((int (WINAPI *)(unsigned int, int))0x0040de80)(slot, loop);
 }
+
+void ui_sound(unsigned int slot,int loop) { sound(slot,loop); }
+int input_limit_moves(void) { return limit_moves; }
+void input_set_limit_moves(int enabled) { limit_moves=enabled; }
 
 static void reset_input(void)
 {
@@ -706,27 +714,27 @@ static void draw_modal(POINT cursor, int pressed)
     if (modal_animation.phase==3) { complete_modal(); return; }
     if (!ready) return;
     if (modal==MODAL_EXIT) {
-        centered(320,160,"EXIT GAME?",2);
-        int yes=hit(cursor,216,224,208,16), cancel=hit(cursor,216,288,208,16);
-        centered(320,224,"YES",yes); centered(320,288,"CANCEL",cancel);
+        centered(320,168,"EXIT GAME?",2);
+        int yes=hit(cursor,216,248,208,16), cancel=hit(cursor,216,280,208,16);
+        centered(320,248,"YES",yes); centered(320,280,"CANCEL",cancel);
         if (pressed && yes) {
             modal=MODAL_NONE;
             PostMessageA(*(HWND *)0x0049d29c,WM_CLOSE,0,0);
         }
         else if (pressed && cancel) dismiss_modal();
     } else if (modal==MODAL_DELETE) {
-        centered(320,160,"DELETE STAGE?",2);
-        if (list_selected>=0 && (size_t)list_selected<file_count) centered(320,192,files[list_selected],0);
-        int yes=hit(cursor,216,224,208,16), cancel=hit(cursor,216,288,208,16);
-        centered(320,224,"YES",yes); centered(320,288,"CANCEL",cancel);
+        centered(320,168,"DELETE STAGE?",2);
+        if (list_selected>=0 && (size_t)list_selected<file_count) centered(320,204,files[list_selected],0);
+        int yes=hit(cursor,216,248,208,16), cancel=hit(cursor,216,280,208,16);
+        centered(320,248,"YES",yes); centered(320,280,"CANCEL",cancel);
         if (pressed && yes) { modal=MODAL_NONE; reset_input(); wait_for_release=1; sound(13,0); delete_stage(); }
         else if (pressed && cancel) dismiss_modal();
     } else if (modal==MODAL_OVERWRITE) {
         char line[40];
-        centered(320,160,"OVERWRITE?",2);
-        sprintf_s(line,sizeof(line),"%s.txt",level_name); centered(320,192,line,0);
-        int yes=hit(cursor,216,224,208,16), cancel=hit(cursor,216,288,208,16);
-        centered(320,224,"YES",yes); centered(320,288,"CANCEL",cancel);
+        centered(320,168,"OVERWRITE?",2);
+        sprintf_s(line,sizeof(line),"%s.txt",level_name); centered(320,204,line,0);
+        int yes=hit(cursor,216,248,208,16), cancel=hit(cursor,216,280,208,16);
+        centered(320,248,"YES",yes); centered(320,280,"CANCEL",cancel);
         if (pressed && yes) {
             modal=MODAL_NONE; reset_input(); wait_for_release=1;
             write_level();
@@ -776,7 +784,7 @@ static void draw_modal(POINT cursor, int pressed)
             return;
         }
     } else if (modal==MODAL_ERROR || modal==MODAL_SAVED) {
-        centered(320,160,error_title,2);
+        centered(320,168,error_title,2);
         centered(320,208,error_lines[0],0);
         centered(320,232,error_lines[1],0);
         int hover=hit(cursor,144,288,352,16);
@@ -977,6 +985,7 @@ static int close_original_menu(void)
 {
     int id=top_dialog();
     if (id<0) return 0;
+    if (id==0) { options_back(); GI(0x004290d0)=0; return 1; }
     if (GI(0x004b8d38+id*0x38)!=4) {
         sound(13,0);
         if ((id==2 || id==5) && GI(0x00421308)==1)
@@ -1060,6 +1069,7 @@ static void place_on_active_monitor(void)
     HWND window=*(HWND *)0x0049d29c;
     POINT cursor; RECT frame; MONITORINFO active={sizeof active};
     if (!GetPhysicalCursorPos(&cursor) || !GetWindowRect(window,&frame)) return;
+    if (!(GetWindowLongA(window,GWL_STYLE) & WS_CAPTION)) return; /* started in full screen */
     HMONITOR monitor=MonitorFromPoint(cursor,MONITOR_DEFAULTTONEAREST);
     if (monitor==MonitorFromWindow(window,MONITOR_DEFAULTTONEAREST) || !GetMonitorInfoA(monitor,&active)) return;
     int width=frame.right-frame.left, height=frame.bottom-frame.top;
@@ -1156,6 +1166,14 @@ static void leave_name_entry(void)
     reset_input();
 }
 
+static void leave_ranking(void)
+{
+    sound(14,0); ((GameStop)0x0040df10)(16);
+    GI(0x004baf28)=GI(0x0049d280)=0;
+    GI(0x00421308)=0x40; GI(0x004baf20)=GI(0x004baf24)=0;
+    reset_input();
+}
+
 static void __cdecl draw_name_entry(void)
 {
     static int previous_down;
@@ -1203,6 +1221,8 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LP
         if (modal) { right_return=1; dismiss_modal(); return 0; }
         if (editing && listing) { right_return=1; sound(13,0); leave_editor(); return 0; }
         if (!editing && !trial && close_original_menu()) { right_return=1; return 0; }
+        if (!editing && !trial && GI(0x00421308)==0x100) { right_return=1; leave_ranking(); return 0; }
+        if (!editing && !trial && GI(0x00421308)==0x80) { right_return=1; leave_name_entry(); return 0; }
     }
     if (modal) {
         if (message==WM_LBUTTONDOWN) { left_down=1; return 0; }
@@ -1258,12 +1278,7 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LP
         int state=GI(0x00421308);
         if ((state&15)!=0 || state==0x10)
             return CallWindowProcA(previous_proc,window,message,VK_SPACE,lparam);
-        if (state==0x100) {
-            sound(14,0); ((GameStop)0x0040df10)(16);
-            GI(0x004baf28)=GI(0x0049d280)=0;
-            GI(0x00421308)=0x40; GI(0x004baf20)=GI(0x004baf24)=0;
-            reset_input(); return 0;
-        }
+        if (state==0x100) { leave_ranking(); return 0; }
         if (state==0x80) { leave_name_entry(); return 0; }
         if (state==0x40) open_exit(1);
         return 0;
@@ -1283,6 +1298,39 @@ static BOOL hook_call(uintptr_t address, uintptr_t expected, uintptr_t target)
     memcpy(site+1,&distance,4);
     BOOL ok=VirtualProtect(site,5,protection,&unused);
     return FlushInstructionCache(GetCurrentProcess(),site,5) && ok;
+}
+
+/* On the title screen the panels sit on the menu text, so they are drawn on a plain backing there. */
+static void (__cdecl *original_panel)(int);
+
+static void __cdecl draw_panel(int id)
+{
+    if (GI(0x00421308)==0x40 && !editing && !trial) {
+        const NativeDialog *dialog=(const NativeDialog *)(0x004b8d28+id*0x38);
+        int x=(dialog->width+dialog->x*2)*4, y=(dialog->height+dialog->y*2)*8;
+        int half_x=(int)dialog->half_x, half_y=(int)dialog->half_y;
+        if (dialog->state!=1 && half_x>0 && half_y>0) fill(x-half_x,y-half_y,half_x*2,half_y*2,255);
+    }
+    original_panel(id);
+}
+
+static BOOL install_opaque_panels(void)
+{
+    static const BYTE entry[]={0x83,0xec,0x34,0x8b,0x44,0x24,0x38};
+    BYTE *site=(BYTE *)0x0040a970;
+    BYTE *trampoline=(BYTE *)VirtualAlloc(NULL,16,MEM_COMMIT|MEM_RESERVE,PAGE_EXECUTE_READWRITE);
+    DWORD protection, unused;
+    int32_t distance;
+    if (!trampoline || memcmp(site,entry,sizeof(entry))!=0) return FALSE;
+    memcpy(trampoline,entry,7);
+    trampoline[7]=0xe9; distance=(int32_t)((uintptr_t)site+7-((uintptr_t)trampoline+12));
+    memcpy(trampoline+8,&distance,4);
+    original_panel=(void (__cdecl *)(int))trampoline;
+    if (!VirtualProtect(site,7,PAGE_EXECUTE_READWRITE,&protection)) return FALSE;
+    site[0]=0xe9; distance=(int32_t)((uintptr_t)draw_panel-((uintptr_t)site+5));
+    memcpy(site+1,&distance,4); site[5]=site[6]=0x90;
+    VirtualProtect(site,7,protection,&unused);
+    return FlushInstructionCache(GetCurrentProcess(),site,7);
 }
 
 BOOL editor_install(const char *directory)
@@ -1308,6 +1356,17 @@ BOOL editor_install(const char *directory)
     char settings[MAX_PATH];
     sprintf_s(settings,MAX_PATH,"%sblock130-modern.ini",directory);
     limit_moves=GetPrivateProfileIntA("Input","LimitMouseMoves",1,settings)!=0;
+    /* The ranking page's EXIT label: mov edi,"EXIT" becomes mov edi,"MAIN MENU". */
+    static const char main_menu[]="MAIN MENU";
+    static const BYTE load_exit[]={0xbf,0x24,0xb6,0x41,0x00};
+    BYTE *label=(BYTE *)0x0040cae1;
+    uintptr_t replacement=(uintptr_t)main_menu;
+    DWORD label_protection, label_unused;
+    if (memcmp(label,load_exit,5)!=0 || !VirtualProtect(label,5,PAGE_EXECUTE_READWRITE,&label_protection)) return FALSE;
+    memcpy(label+1,&replacement,4);
+    VirtualProtect(label,5,label_protection,&label_unused);
+    FlushInstructionCache(GetCurrentProcess(),label,5);
+    if (!install_opaque_panels()) return FALSE;
     /* mov esi,[PeekMessageA] at the top of the message loop becomes mov esi,peek_message. */
     static const BYTE load_peek[]={0x8b,0x35,0x40,0x91,0x41,0x00};
     BYTE *site=(BYTE *)0x00408fb9, patch[6]={0xbe,0,0,0,0,0x90};

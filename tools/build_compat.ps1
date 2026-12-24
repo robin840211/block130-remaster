@@ -15,14 +15,15 @@ if (-not $vcvars -or -not (Test-Path -LiteralPath $vcvars)) {
 $source = Join-Path $root 'src\compat.c'
 $editor = Join-Path $root 'src\editor.c'
 $levels = Join-Path $root 'src\level_file.c'
+$options = Join-Path $root 'src\options.c'
 $inputs = [ordered]@{}
-foreach ($name in @('src/compat.c', 'src/compat.def', 'src/editor.c', 'src/editor.h', 'src/audio_controls.h', 'src/level_file.c', 'src/level_file.h', 'src/original_layout.h')) {
+foreach ($name in @('src/compat.c', 'src/compat.def', 'src/editor.c', 'src/editor.h', 'src/audio_controls.h', 'src/level_file.c', 'src/level_file.h', 'src/original_layout.h', 'src/options.c', 'src/ui.h')) {
     $inputs[$name] = (Get-FileHash -LiteralPath (Join-Path $root $name) -Algorithm SHA256).Hash.ToLowerInvariant()
 }
 $exports = Join-Path $root 'src\compat.def'
 Push-Location $build
 try {
-    $buildCommand = '"' + $vcvars + '" >nul && cl /nologo /O2 /MT /LD /W4 /WX "' + $source + '" "' + $editor + '" "' + $levels + '" /link /DEF:"' + $exports + '" /OUT:B130D.dll user32.lib'
+    $buildCommand = '"' + $vcvars + '" >nul && cl /nologo /O2 /MT /LD /W4 /WX "' + $source + '" "' + $editor + '" "' + $levels + '" "' + $options + '" /link /DEF:"' + $exports + '" /OUT:B130D.dll user32.lib'
     & $env:ComSpec /d /s /c $buildCommand
     if ($LASTEXITCODE -ne 0) { throw "MSVC build failed: $LASTEXITCODE" }
     $metadata = [ordered]@{
