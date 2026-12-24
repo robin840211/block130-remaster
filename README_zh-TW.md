@@ -48,17 +48,17 @@
 
 ### 步驟
 
-1. 從本 repo 的 Releases 取得 `Block130Patcher.exe`，或[自行建置](docs/BUILD_zh-TW.md)，然後執行。
+1. 從[最新發行頁](https://github.com/robin840211/block130-remaster/releases/latest)取得 `Block130Patcher.exe`，或[自行建置](docs/BUILD_zh-TW.md)，然後執行。
 2. 在 **Game folder** 貼上原版目錄、按 **Browse** 選取，或將資料夾或 `block130.exe` 拖到視窗。
 3. 確認 **Output folder**。預設是原版旁邊、名稱加上 `-remaster` 的目錄。更新時請先關閉遊戲，再選擇既有的 remaster 目錄。
-4. 可選用 **Original** 和 **Arcade** 音效。將 `block_wave.zip`、`block_wave_arcade.zip` 放在 Patcher 旁即可自動帶入，也可選取 ZIP 或貼上 WAV 目錄。留空會保留已安裝的音效。
+4. 可選用 **Original** 和 **Arcade** 音效。將 `block_wave.zip`、`block_wave_arcade.zip`（見[音效](#音效選用)）放在 Patcher 旁即可自動帶入，也可選取 ZIP 或貼上 WAV 目錄。留空會保留已安裝的音效。
 5. 按 **Patch**，完成後執行輸出目錄內的 `block130.exe`。更新會替換程式、`ddraw.ini` 與這次選擇的音效包，保留存檔、紀錄、設定與自訂關卡。
 
 Patcher 的 **Licenses** 可查看專案與隨附元件的授權。
 
 ### 音效（選用）
 
-原版 `block130.lzh` 未附音效。[最新發行頁](https://github.com/robin840211/block130-remaster/releases/latest) 提供兩個獨立下載的音效包，分別為 `block_wave.zip`（ORIGINAL，18 個 WAV）和 `block_wave_arcade.zip`（ARCADE，20 個 WAV）。安裝後可在 **OPTIONS → SOUND PACK** 選擇音效包。缺少的音效不會播放。
+原版 `block130.lzh` 未附音效。兩個音效包可從[音效包發行頁](https://github.com/robin840211/block130-remaster/releases/tag/sounds-1)另外下載：[`block_wave.zip`](https://github.com/robin840211/block130-remaster/releases/download/sounds-1/block_wave.zip)（ORIGINAL，18 個 WAV）和 [`block_wave_arcade.zip`](https://github.com/robin840211/block130-remaster/releases/download/sounds-1/block_wave_arcade.zip)（ARCADE，20 個 WAV）。各版本共用同一份。安裝後可在 **OPTIONS → SOUND** 選擇音效包。缺少的音效不會播放。
 
 把自己的 WAV 放在輸出目錄的 `wave/custom`，並在 OPTIONS 選擇 **SOUND PACK: CUSTOM**。更新會保留這個資料夾。
 

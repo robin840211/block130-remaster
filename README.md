@@ -48,17 +48,17 @@ The game was distributed as the freeware archive `block130.lzh` (November 2000).
 
 ### Steps
 
-1. Get `Block130Patcher.exe` from this repository's Releases, or [build it](docs/BUILD.md), and run it.
+1. Get `Block130Patcher.exe` from the [latest release](https://github.com/robin840211/block130-remaster/releases/latest), or [build it](docs/BUILD.md), and run it.
 2. Paste the original game folder into **Game folder**, use **Browse**, or drop the folder or `block130.exe` onto the window.
 3. Check **Output folder**. The default is a folder next to the game, named with `-remaster` added. To update, close the game and choose the existing remaster folder.
-4. Optionally place `block_wave.zip` and `block_wave_arcade.zip` beside the patcher to fill **Original** and **Arcade** automatically. You can also browse for a ZIP or paste a WAV folder. Blank fields preserve installed sounds.
+4. Optionally place `block_wave.zip` and `block_wave_arcade.zip` (see [Sound](#sound-optional)) beside the patcher to fill **Original** and **Arcade** automatically. You can also browse for a ZIP or paste a WAV folder. Blank fields preserve installed sounds.
 5. Click **Patch** and run `block130.exe` in the output folder. Updates replace the program files, `ddraw.ini` and the sound packs you chose this time, while preserving saves, records, settings and custom levels.
 
 Open **Licenses** in the patcher for the project and bundled component terms.
 
 ### Sound (optional)
 
-The original `block130.lzh` archive has no audio. The [latest release](https://github.com/robin840211/block130-remaster/releases/latest) offers two separate downloads, `block_wave.zip` (ORIGINAL, 18 WAV files) and `block_wave_arcade.zip` (ARCADE, 20 WAV files). Choose the installed pack under **OPTIONS → SOUND PACK**. A missing sound is simply not played.
+The original `block130.lzh` archive has no audio. Two sound packs can be downloaded separately from the [sound packs release](https://github.com/robin840211/block130-remaster/releases/tag/sounds-1): [`block_wave.zip`](https://github.com/robin840211/block130-remaster/releases/download/sounds-1/block_wave.zip) (ORIGINAL, 18 WAV files) and [`block_wave_arcade.zip`](https://github.com/robin840211/block130-remaster/releases/download/sounds-1/block_wave_arcade.zip) (ARCADE, 20 WAV files). They are the same for every version of the remaster. Choose the installed pack under **OPTIONS → SOUND**. A missing sound is simply not played.
 
 Put your own WAV files in `wave/custom` inside the output folder and select **SOUND PACK: CUSTOM** in OPTIONS. Updates preserve that folder.
 
