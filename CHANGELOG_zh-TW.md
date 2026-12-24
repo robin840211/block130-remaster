@@ -4,6 +4,16 @@
 
 每個項目記錄自上一個版本標籤以來的變更。第一個版本則與原版 BLOCK 1.30 比較。
 
+## [v1.2.1](https://github.com/robin840211/block130-remaster/releases/tag/v1.2.1) — 2026-12-24
+
+### 新增
+
+- 輸入名稱頁面可以用鍵盤打字。Backspace 刪除一個字，Enter 開始遊戲。限制和用滑鼠時相同：最多 7 個字。
+
+### 變更
+
+- RESET YOUR DATA 也會清除 TIME TRIAL 的接續進度；先前不會動它。
+
 ## [v1.2.0](https://github.com/robin840211/block130-remaster/releases/tag/v1.2.0) — 2026-12-24
 
 ### 新增

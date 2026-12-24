@@ -4,6 +4,16 @@
 
 Each entry covers the changes since the previous version tag. The first release is compared with the original BLOCK 1.30.
 
+## [v1.2.1](https://github.com/robin840211/block130-remaster/releases/tag/v1.2.1) — 2026-12-24
+
+### Added
+
+- Type your name on the name entry page with the keyboard. Backspace removes a character and Enter starts the game. The limits are the same as with the mouse: 7 characters.
+
+### Changed
+
+- RESET YOUR DATA also clears the saved TIME TRIAL run, which it used to leave in place.
+
 ## [v1.2.0](https://github.com/robin840211/block130-remaster/releases/tag/v1.2.0) — 2026-12-24
 
 ### Added

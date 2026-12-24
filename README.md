@@ -79,6 +79,7 @@ The file names are fixed: `ball`, `bgm`, `big`, `block`, `block2`, `change`, `cl
 | Right mouse button | Launch a ball; go back in menus |
 | Hold the left mouse button | Lower the paddle; release to spring it up |
 | ESC | Pause during play; go back in menus |
+| Keyboard | Type your name on the name entry page; Enter starts the game |
 | Ctrl+Tab | Release the mouse from the window |
 | Alt+Enter | Switch between window and full screen |
 
